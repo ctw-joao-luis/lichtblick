@@ -11,7 +11,7 @@ import {
 } from "./steadyWindow";
 import type { SteadyWindowRecording, SteadyWindowSamplingOptions } from "./steadyWindow.types";
 
-// The loops run on `SYSTEM_CLOCK` under Jest's fake timers (`Date.now` and `setTimeout` are
+// The loops run on `SYSTEM_CLOCK` under Vitest's fake timers (`Date.now` and `setTimeout` are
 // virtual), so polls, drains and probe reads interleave as in a real run. Costs are fake sleeps.
 
 const PAGE_CLOCK_OFFSET = 1_000_000;
@@ -79,7 +79,7 @@ function fakePage({
 /** Runs the sampler to completion on the fake timers. */
 async function sample(options: SteadyWindowSamplingOptions): Promise<SteadyWindowRecording> {
   const recording = sampleSteadyWindow(options);
-  await jest.runAllTimersAsync();
+  await vi.runAllTimersAsync();
   return await recording;
 }
 
@@ -88,11 +88,11 @@ function gaps(values: readonly number[]): number[] {
 }
 
 beforeEach(() => {
-  jest.useFakeTimers({ now: 0 });
+  vi.useFakeTimers({ now: 0 });
 });
 
 afterEach(() => {
-  jest.useRealTimers();
+  vi.useRealTimers();
 });
 
 describe("steadySlotMs / slotWait", () => {
@@ -112,13 +112,13 @@ describe("SYSTEM_CLOCK.sleep", () => {
     const sleep = SYSTEM_CLOCK.sleep(5000, controller.signal);
 
     // When
-    await jest.advanceTimersByTimeAsync(100);
+    await vi.advanceTimersByTimeAsync(100);
     controller.abort();
     await sleep;
 
     // Then
     expect(Date.now()).toBe(100);
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 
@@ -136,14 +136,14 @@ describe("startDrainLoop", () => {
     });
 
     // When
-    await jest.advanceTimersByTimeAsync(5000);
+    await vi.advanceTimersByTimeAsync(5000);
     const stopped = loop.stop();
-    await jest.runAllTimersAsync();
+    await vi.runAllTimersAsync();
     await stopped;
 
     // Then: the sleep pending at 5000 is cut short, no drain starts after stop()
     expect(starts).toEqual([0, 2000, 4000]);
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("should start the next drain right after a drain slower than the interval", async () => {
@@ -159,9 +159,9 @@ describe("startDrainLoop", () => {
     });
 
     // When
-    await jest.advanceTimersByTimeAsync(6000);
+    await vi.advanceTimersByTimeAsync(6000);
     const stopped = loop.stop();
-    await jest.runAllTimersAsync();
+    await vi.runAllTimersAsync();
     await stopped;
 
     // Then: back to back, never overlapping; the drain in flight at stop() completes
@@ -210,7 +210,7 @@ describe("sampleSteadyWindow", () => {
     expect(page.drains.map(([start]) => start)).toEqual([
       0, 2000, 4000, 6000, 8000, 10_000, 12_000,
     ]);
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("should keep polls on schedule when page calls are slow (busy renderer)", async () => {
@@ -288,11 +288,11 @@ describe("sampleSteadyWindow", () => {
       () => undefined,
       (error: unknown) => error,
     );
-    await jest.runAllTimersAsync();
+    await vi.runAllTimersAsync();
 
     // Then
     expect(await settled).toEqual(new Error("collector failed"));
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("should reject with a drain's failure after the window", async () => {
@@ -312,7 +312,7 @@ describe("sampleSteadyWindow", () => {
       () => undefined,
       (error: unknown) => error,
     );
-    await jest.runAllTimersAsync();
+    await vi.runAllTimersAsync();
 
     // Then
     expect(await settled).toEqual(new Error("page gone"));

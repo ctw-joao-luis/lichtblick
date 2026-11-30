@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { Page } from "@playwright/test";
+import type { Mock } from "vitest";
 
 import { ToggleBlockBuilder } from "./builders/ToggleBlockBuilder";
 import {
@@ -44,12 +45,12 @@ const STEADY_RECORDING: SteadyWindowRecording = {
 };
 
 /** A page whose calls fail the test: overhead helpers that must not touch the page. */
-function untouchablePage(): { page: Page; calls: jest.Mock } {
-  const calls = jest.fn();
+function untouchablePage(): { page: Page; calls: Mock } {
+  const calls = vi.fn();
   const page = new Proxy({} as Page, {
     get: (_target, property) => {
       calls(property);
-      return jest.fn();
+      return vi.fn();
     },
   });
   return { page, calls };

@@ -17,7 +17,7 @@ describe("parseArtifactJson", () => {
 
   it("should return undefined when the file is truncated", () => {
     // Given
-    jest.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
 
     // When
     const parsed = parseArtifactJson("a.benchmark-result.v1.json", '{"schema":');
@@ -28,7 +28,7 @@ describe("parseArtifactJson", () => {
 
   it("should warn with the file name when the file is truncated", () => {
     // Given
-    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
     // When
     parseArtifactJson("a.benchmark-result.v1.json", '{"schema":');

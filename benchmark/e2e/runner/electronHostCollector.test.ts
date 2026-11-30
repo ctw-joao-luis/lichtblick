@@ -87,7 +87,7 @@ describe("collectElectronMainProcessMetrics", () => {
   it("reads app.getAppMetrics() in the main process and maps it", async () => {
     // Given a main process whose app reports one browser process
     const raw = [metric({ cpu: { percentCPUUsage: 10 } })];
-    const evaluate = jest.fn(
+    const evaluate = vi.fn(
       async (fn: (electron: { app: { getAppMetrics: () => LegacyProcessMetric[] } }) => unknown) =>
         fn({ app: { getAppMetrics: () => raw } }),
     );
@@ -146,7 +146,7 @@ describe("readElectronCumulativeCpu", () => {
   it("reads app.getAppMetrics() in the main process, one call per reading", async () => {
     // Given
     const raw = [metric({ cpu: { percentCPUUsage: 10, cumulativeCPUUsage: 3 } })];
-    const evaluate = jest.fn(
+    const evaluate = vi.fn(
       async (fn: (electron: { app: { getAppMetrics: () => LegacyProcessMetric[] } }) => unknown) =>
         fn({ app: { getAppMetrics: () => raw } }),
     );

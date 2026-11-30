@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
 
+import type { Mock } from "vitest";
+
 import type { TelemetryEvent } from "@lichtblick/suite-base/util/telemetry";
 
 import { RendererCollectors } from "./RendererCollectors";
@@ -30,17 +32,17 @@ function buildEvent(overrides: Partial<TelemetryEvent>): TelemetryEvent {
   };
 }
 
-function metricNames(mock: jest.Mock): string[] {
+function metricNames(mock: Mock): string[] {
   return mock.mock.calls.map((call) => String(call[0]));
 }
 
 describe("RendererCollectors", () => {
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("should sample immediately on start and then on a 1 Hz interval", () => {
@@ -62,7 +64,7 @@ describe("RendererCollectors", () => {
     // When
     telemetry.gauge.mockClear();
     clock.now = 1000;
-    jest.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(1000);
 
     // Then
     expect(metricNames(telemetry.gauge)).toEqual([
@@ -125,7 +127,7 @@ describe("RendererCollectors", () => {
 
   it("should measure UA-specific memory at start and on datasource open/close end events only", () => {
     // Given
-    const measure = jest.fn(async () => ({ bytes: 1 }));
+    const measure = vi.fn(async () => ({ bytes: 1 }));
     const { env } = new RendererCollectorsEnvBuilder().withUaMemory(measure).build();
     const collectors = new RendererCollectors(buildMockTelemetry(), env);
 
@@ -146,7 +148,7 @@ describe("RendererCollectors", () => {
 
   it("should trigger a UA-specific memory measurement on datasource.close end", async () => {
     // Given
-    const measure = jest.fn(async () => ({ bytes: 1 }));
+    const measure = vi.fn(async () => ({ bytes: 1 }));
     const { env } = new RendererCollectorsEnvBuilder().withUaMemory(measure).build();
     const collectors = new RendererCollectors(buildMockTelemetry(), env);
     collectors.start();
@@ -177,14 +179,14 @@ describe("RendererCollectors", () => {
     // When
     collectors.dispose();
     telemetry.gauge.mockClear();
-    jest.advanceTimersByTime(5_000);
+    vi.advanceTimersByTime(5_000);
     collectors.handleEvent(buildEvent({ name: "datasource.firstMessage" }));
 
     // Then
     expect(telemetry.gauge).not.toHaveBeenCalled();
     expect(frames.hasPending()).toBe(false);
     expect(instances[0]!.disconnect).toHaveBeenCalledTimes(1);
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("should never start after dispose", () => {
@@ -199,7 +201,7 @@ describe("RendererCollectors", () => {
 
     // Then
     expect(telemetry.gauge).not.toHaveBeenCalled();
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   describe("pause and resume", () => {
@@ -223,7 +225,7 @@ describe("RendererCollectors", () => {
       const publishedAtPause = metricNames(telemetry.counter);
       telemetry.gauge.mockClear();
       clock.now = 10_000;
-      jest.advanceTimersByTime(10_000);
+      vi.advanceTimersByTime(10_000);
       collectors.handleEvent(buildEvent({ name: "datasource.firstMessage" }));
 
       // Then
@@ -234,7 +236,7 @@ describe("RendererCollectors", () => {
       expect(telemetry.gauge).not.toHaveBeenCalled();
       expect(frames.hasPending()).toBe(true);
       expect(instances[0]!.disconnect).toHaveBeenCalledTimes(1);
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
       collectors.dispose();
     });
 
@@ -259,16 +261,16 @@ describe("RendererCollectors", () => {
       const gaugesAtResume = telemetry.gauge.mock.calls.length;
       frames.fireFrame(5016);
       clock.now = 6000;
-      jest.advanceTimersByTime(1000);
+      vi.advanceTimersByTime(1000);
 
       // Then
       expect(gaugesAtResume).toBe(0);
       expect(instances).toHaveLength(2);
       expect(instances[1]!.observe).toHaveBeenCalledWith({ type: "longtask", buffered: false });
       expect(telemetry.gauge).toHaveBeenCalledWith("renderer.fps", 1, "fps", "renderer");
-      expect(jest.getTimerCount()).toBe(1);
+      expect(vi.getTimerCount()).toBe(1);
       collectors.dispose();
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
       expect(frames.hasPending()).toBe(false);
     });
 
@@ -281,19 +283,19 @@ describe("RendererCollectors", () => {
       // When
       collectors.pause();
       collectors.resume();
-      const timersBeforeStart = jest.getTimerCount();
+      const timersBeforeStart = vi.getTimerCount();
       collectors.start();
       collectors.resume();
 
       // Then
       expect(timersBeforeStart).toBe(0);
-      expect(jest.getTimerCount()).toBe(1);
+      expect(vi.getTimerCount()).toBe(1);
       collectors.dispose();
     });
 
     it("should count UA-memory calls only while running", async () => {
       // Given: a call at start (t = 0); UA_MEMORY_MIN_INTERVAL_MS = 10 s
-      const measure = jest.fn(async () => ({ bytes: 1 }));
+      const measure = vi.fn(async () => ({ bytes: 1 }));
       const { env, clock } = new RendererCollectorsEnvBuilder().withUaMemory(measure).build();
       const collectors = new RendererCollectors(buildMockTelemetry(), env);
       collectors.start();
@@ -303,7 +305,7 @@ describe("RendererCollectors", () => {
       collectors.pause();
       collectors.handleEvent(buildEvent({ name: "datasource.close", phase: "end" }));
       clock.now = 30_000;
-      jest.advanceTimersByTime(30_000);
+      vi.advanceTimersByTime(30_000);
       const callsWhilePaused = collectors.uaMemoryCalls();
       collectors.resume();
 
@@ -329,7 +331,7 @@ describe("RendererCollectors", () => {
       collectors.start();
 
       // When
-      jest.advanceTimersByTime(1000);
+      vi.advanceTimersByTime(1000);
 
       // Then: one tick = two clock reads around (heap, frames, UA) = 1 ms
       expect(sumCounter(telemetry, TELEMETRY_SELF_COST_METRICS.collectorsMs)).toBe(1);
@@ -357,7 +359,7 @@ describe("RendererCollectors", () => {
   describe("UA-specific memory collector state", () => {
     it("should never call measureUserAgentSpecificMemory when disabled", async () => {
       // Given
-      const measure = jest.fn(async () => ({ bytes: 1 }));
+      const measure = vi.fn(async () => ({ bytes: 1 }));
       const { env, clock } = new RendererCollectorsEnvBuilder().withUaMemory(measure).build();
       const collectors = new RendererCollectors(buildMockTelemetry(), env, {
         uaMemoryEnabled: false,
@@ -368,7 +370,7 @@ describe("RendererCollectors", () => {
       collectors.handleEvent(buildEvent({ name: "datasource.open", phase: "end" }));
       collectors.handleEvent(buildEvent({ name: "datasource.close", phase: "end" }));
       clock.now = 60_000;
-      jest.advanceTimersByTime(60_000);
+      vi.advanceTimersByTime(60_000);
       await Promise.resolve();
       collectors.dispose();
 

@@ -41,8 +41,8 @@ CI variants (`test:e2e:benchmark:ci`, `test:e2e:benchmark:web:ci`) set `CI=true`
 `scenarios` on push and the chosen spec on manual runs (see [CI](#ci)).
 
 The unit tests for the runner's pure logic (static server, fixture generator, schema builder and
-validator, collector parsing, overhead, crash detection, summary, HTML viewer) run under the `benchmark-e2e` Jest project:
-`yarn jest --selectProjects benchmark-e2e`.
+validator, collector parsing, overhead, crash detection, summary, HTML viewer) run under the `benchmark-e2e` Vitest project:
+`yarn vitest run --project benchmark-e2e`.
 
 ## Specs: scenarios vs overhead
 

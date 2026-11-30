@@ -1,19 +1,20 @@
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
 
+import type { Mock } from "vitest";
+
 import { BenchmarkStats } from "./BenchmarkStats";
 import type { ListenerDispatchDurationSample } from "./types";
 
-const mockLogInfo = jest.fn();
+const mockLogInfo = vi.fn();
 
-jest.mock("@lichtblick/log", () => ({
-  __esModule: true,
+vi.mock("@lichtblick/log", () => ({
   default: {
     getLogger: () => ({
-      debug: jest.fn(),
+      debug: vi.fn(),
       info: (...args: unknown[]) => mockLogInfo(...args),
-      warn: jest.fn(),
-      error: jest.fn(),
+      warn: vi.fn(),
+      error: vi.fn(),
     }),
   },
 }));
@@ -23,7 +24,7 @@ type RecordGlobal = { recordFrameTimes?: (samples: ListenerDispatchDurationSampl
 const FLUSH_SAMPLE_COUNT = 100;
 
 /** Records zeros until the singleton flushes, so every test starts with an empty buffer. */
-function drainPendingSamples(recordFrameTimes: jest.Mock): void {
+function drainPendingSamples(recordFrameTimes: Mock): void {
   for (let i = 0; i < FLUSH_SAMPLE_COUNT && recordFrameTimes.mock.calls.length === 0; i++) {
     BenchmarkStats.Instance().recordListenerDispatchDuration(0);
   }
@@ -32,10 +33,10 @@ function drainPendingSamples(recordFrameTimes: jest.Mock): void {
 }
 
 describe("BenchmarkStats.recordListenerDispatchDuration", () => {
-  let recordFrameTimes: jest.Mock;
+  let recordFrameTimes: Mock;
 
   beforeEach(() => {
-    recordFrameTimes = jest.fn();
+    recordFrameTimes = vi.fn();
     (globalThis as RecordGlobal).recordFrameTimes = recordFrameTimes;
     drainPendingSamples(recordFrameTimes);
   });

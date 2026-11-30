@@ -24,7 +24,7 @@ describe("readMainThreadProbe", () => {
 
   it("should warn and return undefined when the page call fails", async () => {
     // Given
-    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const page = pageEvaluating(async () => {
       throw new Error("Target closed");
     });

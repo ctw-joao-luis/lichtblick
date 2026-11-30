@@ -220,7 +220,7 @@ describe("createBundleSourceResolver", () => {
 
   it("should treat an unreadable source map as unmapped", () => {
     // Given
-    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const files = fakeFileSystem({ "main.js": "", "main.js.map": "{not json" });
     const resolve = createBundleSourceResolver(LAYOUT, files);
 

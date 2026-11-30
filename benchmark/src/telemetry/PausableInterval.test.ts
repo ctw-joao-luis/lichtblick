@@ -1,25 +1,27 @@
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
 
+import type { Mock } from "vitest";
+
 import { PausableInterval } from "./PausableInterval";
 
-function buildTimer(): { timer: PausableInterval; handler: jest.Mock } {
+function buildTimer(): { timer: PausableInterval; handler: Mock } {
   const timer = new PausableInterval(
     (handler, intervalMs) => setInterval(handler, intervalMs),
     (handle) => {
       clearInterval(handle as ReturnType<typeof setInterval>);
     },
   );
-  return { timer, handler: jest.fn() };
+  return { timer, handler: vi.fn() };
 }
 
 describe("PausableInterval", () => {
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("should run the handler at the interval once set", () => {
@@ -28,7 +30,7 @@ describe("PausableInterval", () => {
 
     // When
     timer.set(handler, 1000);
-    jest.advanceTimersByTime(3000);
+    vi.advanceTimersByTime(3000);
 
     // Then
     expect(handler).toHaveBeenCalledTimes(3);
@@ -42,11 +44,11 @@ describe("PausableInterval", () => {
 
     // When
     timer.pause();
-    jest.advanceTimersByTime(5000);
+    vi.advanceTimersByTime(5000);
     const callsWhilePaused = handler.mock.calls.length;
-    const timersWhilePaused = jest.getTimerCount();
+    const timersWhilePaused = vi.getTimerCount();
     timer.resume();
-    jest.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(1000);
 
     // Then
     expect(callsWhilePaused).toBe(0);
@@ -61,15 +63,15 @@ describe("PausableInterval", () => {
 
     // When
     const token = timer.set(handler, 1000);
-    jest.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(2000);
     timer.resume();
-    jest.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(1000);
     timer.clear(token);
-    jest.advanceTimersByTime(5000);
+    vi.advanceTimersByTime(5000);
 
     // Then
     expect(handler).toHaveBeenCalledTimes(1);
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("should not reschedule a cleared timer on resume", () => {
@@ -84,6 +86,6 @@ describe("PausableInterval", () => {
 
     // Then
     expect(timer.isScheduled()).toBe(false);
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

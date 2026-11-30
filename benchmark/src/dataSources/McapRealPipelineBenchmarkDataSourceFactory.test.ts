@@ -5,6 +5,8 @@
 // License, v2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/
 
+import type { Mock } from "vitest";
+
 import { DataSourceFactoryInitializeArgs } from "@lichtblick/suite-base/context/PlayerSelectionContext";
 import { IterablePlayer } from "@lichtblick/suite-base/players/IterablePlayer";
 import { DeserializingIterableSource } from "@lichtblick/suite-base/players/IterablePlayer/DeserializingIterableSource";
@@ -14,20 +16,20 @@ import { PlayerMetricsCollectorInterface } from "@lichtblick/suite-base/players/
 
 import { McapRealPipelineBenchmarkDataSourceFactory } from "./McapRealPipelineBenchmarkDataSourceFactory";
 
-jest.mock("@lichtblick/suite-base/players/IterablePlayer", () => ({
-  IterablePlayer: jest.fn(),
+vi.mock("@lichtblick/suite-base/players/IterablePlayer", () => ({
+  IterablePlayer: vi.fn(),
 }));
 
-jest.mock("@lichtblick/suite-base/players/IterablePlayer/DeserializingIterableSource", () => ({
-  DeserializingIterableSource: jest.fn(),
+vi.mock("@lichtblick/suite-base/players/IterablePlayer/DeserializingIterableSource", () => ({
+  DeserializingIterableSource: vi.fn(),
 }));
 
-jest.mock("@lichtblick/suite-base/players/IterablePlayer/Mcap/McapIterableSource", () => ({
-  McapIterableSource: jest.fn(),
+vi.mock("@lichtblick/suite-base/players/IterablePlayer/Mcap/McapIterableSource", () => ({
+  McapIterableSource: vi.fn(),
 }));
 
-jest.mock("@lichtblick/suite-base/players/IterablePlayer/WorkerSerializedIterableSource", () => ({
-  WorkerSerializedIterableSource: jest.fn(),
+vi.mock("@lichtblick/suite-base/players/IterablePlayer/WorkerSerializedIterableSource", () => ({
+  WorkerSerializedIterableSource: vi.fn(),
 }));
 
 const URL_A = "https://example.com/a.mcap";
@@ -36,7 +38,7 @@ const URL_B = "https://example.com/b.mcap";
 function setupArgs(params?: Record<string, string | undefined>): DataSourceFactoryInitializeArgs {
   return {
     params,
-    metricsCollector: jest.fn() as unknown as PlayerMetricsCollectorInterface,
+    metricsCollector: vi.fn() as unknown as PlayerMetricsCollectorInterface,
   };
 }
 
@@ -49,11 +51,19 @@ describe("McapRealPipelineBenchmarkDataSourceFactory", () => {
   const mockWorkerSource = { mock: "workerSource" };
 
   beforeEach(() => {
-    jest.clearAllMocks();
-    (McapIterableSource as jest.Mock).mockImplementation(() => mockMcapSource);
-    (DeserializingIterableSource as jest.Mock).mockImplementation(() => mockDeserializingSource);
-    (IterablePlayer as jest.Mock).mockImplementation(() => mockPlayer);
-    (WorkerSerializedIterableSource as jest.Mock).mockImplementation(() => mockWorkerSource);
+    vi.clearAllMocks();
+    (McapIterableSource as Mock).mockImplementation(function () {
+      return mockMcapSource;
+    });
+    (DeserializingIterableSource as Mock).mockImplementation(function () {
+      return mockDeserializingSource;
+    });
+    (IterablePlayer as Mock).mockImplementation(function () {
+      return mockPlayer;
+    });
+    (WorkerSerializedIterableSource as Mock).mockImplementation(function () {
+      return mockWorkerSource;
+    });
     factory = new McapRealPipelineBenchmarkDataSourceFactory();
   });
 
@@ -125,7 +135,7 @@ describe("McapRealPipelineBenchmarkDataSourceFactory", () => {
 
   describe("with several comma-separated urls", () => {
     function workerSourceArgs(): { initWorker: () => Worker; initArgs: Record<string, unknown> } {
-      return (WorkerSerializedIterableSource as jest.Mock).mock.calls[0]![0] as {
+      return (WorkerSerializedIterableSource as Mock).mock.calls[0]![0] as {
         initWorker: () => Worker;
         initArgs: Record<string, unknown>;
       };
@@ -198,7 +208,7 @@ describe("McapRealPipelineBenchmarkDataSourceFactory", () => {
 
     it("should launch the MCAP iterable source worker when the source initializes its worker", () => {
       // Given
-      const workerCtor = jest.fn();
+      const workerCtor = vi.fn();
       const originalWorker = (globalThis as { Worker?: unknown }).Worker;
       (globalThis as { Worker?: unknown }).Worker = workerCtor;
       factory.initialize(setupArgs({ url: `${URL_A},${URL_B}` }));

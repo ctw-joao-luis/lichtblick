@@ -10,7 +10,7 @@ import type {
 } from "./toggleBlocks.types";
 import { sampleToggleWindow } from "./toggleWindow";
 
-// The sampler runs on `SYSTEM_CLOCK` under Jest's fake timers (`Date.now` and `setTimeout` are
+// The sampler runs on `SYSTEM_CLOCK` under Vitest's fake timers (`Date.now` and `setTimeout` are
 // virtual). The fake app burns CPU at a rate depending on the page's telemetry state, so block CPU
 // follows the toggles; page calls (toggles, drains) are fake sleeps.
 
@@ -95,16 +95,16 @@ function fakeApp({
 /** Runs the sampler to completion on the fake timers. */
 async function sample(options: ToggleWindowSamplingOptions): Promise<ToggleWindowRecording> {
   const recording = sampleToggleWindow(options);
-  await jest.runAllTimersAsync();
+  await vi.runAllTimersAsync();
   return await recording;
 }
 
 beforeEach(() => {
-  jest.useFakeTimers({ now: 0 });
+  vi.useFakeTimers({ now: 0 });
 });
 
 afterEach(() => {
-  jest.useRealTimers();
+  vi.useRealTimers();
 });
 
 describe("sampleToggleWindow", () => {
@@ -278,10 +278,10 @@ describe("sampleToggleWindow", () => {
       () => undefined,
       (error: unknown) => error,
     );
-    await jest.runAllTimersAsync();
+    await vi.runAllTimersAsync();
 
     // Then
-    await expect(rejection).resolves.toThrow("CDP gone");
-    expect(jest.getTimerCount()).toBe(0);
+    await expect(rejection).resolves.toMatchObject({ message: "CDP gone" });
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

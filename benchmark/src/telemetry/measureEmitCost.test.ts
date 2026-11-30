@@ -52,8 +52,8 @@ describe("measureEmitCost", () => {
 
   it("should run on throwaway sinks: no timers, no realm sink, no event observer", () => {
     // Given
-    jest.useFakeTimers();
-    const onEvent = jest.fn();
+    vi.useFakeTimers();
+    const onEvent = vi.fn();
 
     // When
     measureEmitCost({
@@ -65,8 +65,8 @@ describe("measureEmitCost", () => {
     // Then
     expect(getTelemetry().isEnabled()).toBe(false);
     expect(onEvent).not.toHaveBeenCalled();
-    expect(jest.getTimerCount()).toBe(0);
-    jest.useRealTimers();
+    expect(vi.getTimerCount()).toBe(0);
+    vi.useRealTimers();
   });
 
   it("should report a finite, non-negative cost with the real clock", () => {

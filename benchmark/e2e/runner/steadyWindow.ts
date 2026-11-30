@@ -141,6 +141,9 @@ async function sampleWindow(
   });
   // No drain starts after the last poll; the probe runs once the in-flight one (if any) is done.
   const stopped = drainLoop.stop();
+  // Awaited below; handled here too so a drain failure is not reported as an unhandled rejection
+  // while the probe runs.
+  stopped.catch(() => undefined);
   const mainThreadEnd = await readProbe();
   await stopped;
   return {
