@@ -16,8 +16,8 @@ describe("FooterPrefetchingReadable", () => {
     it("returns the inner size unchanged", async () => {
       // Given
       const inner: McapTypes.IReadable = {
-        size: jest.fn().mockResolvedValue(1000n),
-        read: jest.fn().mockResolvedValue(new Uint8Array(0)),
+        size: vi.fn().mockResolvedValue(1000n),
+        read: vi.fn().mockResolvedValue(new Uint8Array(0)),
       };
       const readable = new FooterPrefetchingReadable(inner);
 
@@ -30,8 +30,8 @@ describe("FooterPrefetchingReadable", () => {
 
     it("speculatively starts reading the footer region as soon as size() resolves", async () => {
       // Given
-      const read = jest.fn().mockResolvedValue(new Uint8Array(Number(FOOTER_LENGTH)));
-      const inner: McapTypes.IReadable = { size: jest.fn().mockResolvedValue(1000n), read };
+      const read = vi.fn().mockResolvedValue(new Uint8Array(Number(FOOTER_LENGTH)));
+      const inner: McapTypes.IReadable = { size: vi.fn().mockResolvedValue(1000n), read };
       const readable = new FooterPrefetchingReadable(inner);
 
       // When
@@ -44,8 +44,8 @@ describe("FooterPrefetchingReadable", () => {
 
     it("only starts the speculative footer read once, even if size() is called multiple times", async () => {
       // Given
-      const read = jest.fn().mockResolvedValue(new Uint8Array(Number(FOOTER_LENGTH)));
-      const inner: McapTypes.IReadable = { size: jest.fn().mockResolvedValue(1000n), read };
+      const read = vi.fn().mockResolvedValue(new Uint8Array(Number(FOOTER_LENGTH)));
+      const inner: McapTypes.IReadable = { size: vi.fn().mockResolvedValue(1000n), read };
       const readable = new FooterPrefetchingReadable(inner);
 
       // When
@@ -59,8 +59,8 @@ describe("FooterPrefetchingReadable", () => {
 
     it("does not speculate when the file is smaller than a footer record", async () => {
       // Given: a file too small to even hold a footer record.
-      const read = jest.fn().mockResolvedValue(new Uint8Array(0));
-      const inner: McapTypes.IReadable = { size: jest.fn().mockResolvedValue(10n), read };
+      const read = vi.fn().mockResolvedValue(new Uint8Array(0));
+      const inner: McapTypes.IReadable = { size: vi.fn().mockResolvedValue(10n), read };
       const readable = new FooterPrefetchingReadable(inner);
 
       // When
@@ -72,8 +72,8 @@ describe("FooterPrefetchingReadable", () => {
 
     it("does not raise an unhandled rejection when the speculative footer read fails and is never consumed", async () => {
       // Given: the speculative footer read itself fails.
-      const read = jest.fn().mockRejectedValue(new Error("network error"));
-      const inner: McapTypes.IReadable = { size: jest.fn().mockResolvedValue(1000n), read };
+      const read = vi.fn().mockRejectedValue(new Error("network error"));
+      const inner: McapTypes.IReadable = { size: vi.fn().mockResolvedValue(1000n), read };
       const readable = new FooterPrefetchingReadable(inner);
 
       // When/Then: size() itself still resolves normally, and doesn't throw.
@@ -85,8 +85,8 @@ describe("FooterPrefetchingReadable", () => {
     it("serves the exact prefetched footer range from the speculative read, without calling the inner reader again", async () => {
       // Given: size() has already kicked off the speculative footer prefetch.
       const footerData = new Uint8Array(Number(FOOTER_LENGTH)).fill(7);
-      const read = jest.fn().mockResolvedValue(footerData);
-      const inner: McapTypes.IReadable = { size: jest.fn().mockResolvedValue(1000n), read };
+      const read = vi.fn().mockResolvedValue(footerData);
+      const inner: McapTypes.IReadable = { size: vi.fn().mockResolvedValue(1000n), read };
       const readable = new FooterPrefetchingReadable(inner);
       await readable.size();
       read.mockClear();
@@ -102,11 +102,11 @@ describe("FooterPrefetchingReadable", () => {
     it("falls back to a normal read for any range other than the prefetched footer", async () => {
       // Given
       const headerData = new Uint8Array([1, 2, 3]);
-      const read = jest
+      const read = vi
         .fn()
         .mockResolvedValueOnce(new Uint8Array(Number(FOOTER_LENGTH))) // the speculative footer read
         .mockResolvedValueOnce(headerData); // the caller's actual header read
-      const inner: McapTypes.IReadable = { size: jest.fn().mockResolvedValue(1000n), read };
+      const inner: McapTypes.IReadable = { size: vi.fn().mockResolvedValue(1000n), read };
       const readable = new FooterPrefetchingReadable(inner);
       await readable.size();
 
@@ -121,8 +121,8 @@ describe("FooterPrefetchingReadable", () => {
     it("propagates the error when both the prefetch and the on-demand retry fail", async () => {
       // Given
       const error = new Error("range fetch failed");
-      const read = jest.fn().mockRejectedValue(error);
-      const inner: McapTypes.IReadable = { size: jest.fn().mockResolvedValue(1000n), read };
+      const read = vi.fn().mockRejectedValue(error);
+      const inner: McapTypes.IReadable = { size: vi.fn().mockResolvedValue(1000n), read };
       const readable = new FooterPrefetchingReadable(inner);
       await readable.size();
 
@@ -136,11 +136,11 @@ describe("FooterPrefetchingReadable", () => {
     it("retries the footer on demand when the prefetch failed", async () => {
       // Given a prefetch that fails, followed by a successful read
       const footerData = new Uint8Array(Number(FOOTER_LENGTH)).fill(3);
-      const read = jest
+      const read = vi
         .fn()
         .mockRejectedValueOnce(new Error("transient"))
         .mockResolvedValueOnce(footerData);
-      const inner: McapTypes.IReadable = { size: jest.fn().mockResolvedValue(1000n), read };
+      const inner: McapTypes.IReadable = { size: vi.fn().mockResolvedValue(1000n), read };
       const readable = new FooterPrefetchingReadable(inner);
       await readable.size();
 
@@ -155,11 +155,11 @@ describe("FooterPrefetchingReadable", () => {
     it("does not wait for the in-flight footer prefetch before reading other ranges", async () => {
       // Given: a footer prefetch that never resolves on its own.
       const headerData = new Uint8Array([1, 2, 3]);
-      const read = jest
+      const read = vi
         .fn()
         .mockReturnValueOnce(new Promise<Uint8Array>(() => {}))
         .mockResolvedValueOnce(headerData);
-      const inner: McapTypes.IReadable = { size: jest.fn().mockResolvedValue(1000n), read };
+      const inner: McapTypes.IReadable = { size: vi.fn().mockResolvedValue(1000n), read };
       const readable = new FooterPrefetchingReadable(inner);
       await readable.size();
 
@@ -175,11 +175,11 @@ describe("FooterPrefetchingReadable", () => {
     it("does not fail other reads when the footer prefetch fails", async () => {
       // Given
       const headerData = new Uint8Array([1, 2, 3]);
-      const read = jest
+      const read = vi
         .fn()
         .mockRejectedValueOnce(new Error("footer failed"))
         .mockResolvedValueOnce(headerData);
-      const inner: McapTypes.IReadable = { size: jest.fn().mockResolvedValue(1000n), read };
+      const inner: McapTypes.IReadable = { size: vi.fn().mockResolvedValue(1000n), read };
       const readable = new FooterPrefetchingReadable(inner);
       await readable.size();
 
@@ -193,8 +193,8 @@ describe("FooterPrefetchingReadable", () => {
     it("still works correctly if read() is called before size() (no prefetch in flight)", async () => {
       // Given: no speculative prefetch has been started yet.
       const data = new Uint8Array([9, 9, 9]);
-      const read = jest.fn().mockResolvedValue(data);
-      const inner: McapTypes.IReadable = { size: jest.fn().mockResolvedValue(1000n), read };
+      const read = vi.fn().mockResolvedValue(data);
+      const inner: McapTypes.IReadable = { size: vi.fn().mockResolvedValue(1000n), read };
       const readable = new FooterPrefetchingReadable(inner);
 
       // When

@@ -125,9 +125,8 @@ class MockRosTopic {
   }
 }
 
-jest.mock("@lichtblick/roslibjs", () => {
+vi.mock("@lichtblick/roslibjs", () => {
   return {
-    __esModule: true,
     default: {
       Ros: function Ros() {
         return new MockRosClient();

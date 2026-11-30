@@ -11,6 +11,7 @@
   "src/dataSources",
   "src/hooks",
   "src/i18n",
+  "src/players",
   "src/providers",
   "src/services",
   "src/test",

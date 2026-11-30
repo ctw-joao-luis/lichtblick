@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
 
+import type { Mock } from "vitest";
+
 import {
   BufferedTelemetrySink,
   setTelemetrySink,
@@ -12,15 +14,15 @@ import { TelemetryBuilder } from "@lichtblick/suite-base/util/telemetry/builders
 import { HydratedSourcePool, SourceHydrator } from "./HydratedSourcePool";
 import type { HydratedSourcePoolOptions, HydratedSourcePoolStats } from "./types";
 
-type MockHydrator = SourceHydrator<unknown> & { open: jest.Mock; close: jest.Mock };
+type MockHydrator = SourceHydrator<unknown> & { open: Mock; close: Mock };
 
 function makeHydrator(value: unknown, weight?: number): MockHydrator {
   const hydrator: MockHydrator = {
-    open: jest.fn().mockResolvedValue(value),
-    close: jest.fn().mockResolvedValue(undefined),
+    open: vi.fn().mockResolvedValue(value),
+    close: vi.fn().mockResolvedValue(undefined),
   };
   if (weight != undefined) {
-    hydrator.weigh = jest.fn().mockReturnValue(weight);
+    hydrator.weigh = vi.fn().mockReturnValue(weight);
   }
   return hydrator;
 }
@@ -63,8 +65,8 @@ function makeClock(start = 1000): { now: () => number; advance: (ms: number) => 
 function makeSink(): BufferedTelemetrySink {
   return new BufferedTelemetrySink({
     realm: "test",
-    setInterval: jest.fn(),
-    clearInterval: jest.fn(),
+    setInterval: vi.fn(),
+    clearInterval: vi.fn(),
   });
 }
 
@@ -251,10 +253,10 @@ describe("HydratedSourcePool stats", () => {
     pool.release(resolvedToken);
     expectInvariant(pool.getStats());
     // terminate() logs the pending entry whose hydration rejected (expected here).
-    expect((console.error as jest.Mock).mock.calls[0]?.[0]).toBe(
+    expect((console.error as Mock).mock.calls[0]?.[0]).toBe(
       "HydratedSourcePool terminate close failed",
     );
-    (console.error as jest.Mock).mockClear();
+    (console.error as Mock).mockClear();
   });
 
   it("counts evictions, closes and re-hydrations of previously evicted tokens", async () => {
@@ -461,10 +463,10 @@ describe("HydratedSourcePool stats", () => {
     });
     // terminate() logs the pending entry whose hydration rejected (expected here).
     expect(console.error).toHaveBeenCalledTimes(1);
-    expect((console.error as jest.Mock).mock.calls[0]?.[0]).toBe(
+    expect((console.error as Mock).mock.calls[0]?.[0]).toBe(
       "HydratedSourcePool terminate close failed",
     );
-    (console.error as jest.Mock).mockClear();
+    (console.error as Mock).mockClear();
   });
 
   it("should count every re-hydration of tokens that are evicted repeatedly", async () => {

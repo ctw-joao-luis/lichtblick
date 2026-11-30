@@ -1,9 +1,10 @@
-/** @jest-environment jsdom */
+/** @vitest-environment jsdom */
 
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
 
 import * as _ from "lodash-es";
+import type { Mock } from "vitest";
 
 import { signal } from "@lichtblick/den/async";
 import { compare, Time } from "@lichtblick/rostime";
@@ -128,8 +129,8 @@ function setupSink(onEvent?: (event: TelemetryEvent) => void): {
   const events: TelemetryEvent[] = [];
   const sink = new BufferedTelemetrySink({
     realm: "renderer",
-    setInterval: jest.fn(),
-    clearInterval: jest.fn(),
+    setInterval: vi.fn(),
+    clearInterval: vi.fn(),
     onEvent: (event) => {
       events.push(event);
       onEvent?.(event);
@@ -166,7 +167,7 @@ async function waitForInitialFrame(
 describe("IterablePlayer telemetry", () => {
   afterEach(() => {
     setTelemetrySink(undefined);
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it("emits open → firstMessage → playback/seek → close events in order", async () => {
@@ -260,7 +261,7 @@ describe("IterablePlayer telemetry", () => {
       "datasource.close:end",
     ]);
     // The player alert manager logs the (expected) initialization error.
-    (console.error as jest.Mock).mockClear();
+    (console.error as Mock).mockClear();
   });
 
   it("emits preload start and end once the block loader covers the full range", async () => {
@@ -379,10 +380,10 @@ describe("IterablePlayer telemetry", () => {
     const preload = summarize(events).filter((entry) => entry.startsWith("preload"));
     expect(preload).toEqual(["preload:start", "preload:end:error"]);
     // The failed preload is surfaced as a player error alert (expected here).
-    expect((console.error as jest.Mock).mock.calls.some((call) => call[0] === "Player alert")).toBe(
+    expect((console.error as Mock).mock.calls.some((call) => call[0] === "Player alert")).toBe(
       true,
     );
-    (console.error as jest.Mock).mockClear();
+    (console.error as Mock).mockClear();
   });
 
   it("should end datasource.close with reason 'error' when the source fails to terminate", async () => {
@@ -408,7 +409,7 @@ describe("IterablePlayer telemetry", () => {
     const close = summarize(events).filter((entry) => entry.startsWith("datasource.close"));
     expect(close).toEqual(["datasource.close:start", "datasource.close:end:error"]);
     // The close failure is logged and surfaced as a player error (expected here).
-    (console.error as jest.Mock).mockClear();
+    (console.error as Mock).mockClear();
   });
 
   it("should label events only with the factory sourceId and bounded reasons, never the display name", async () => {
@@ -626,7 +627,7 @@ describe("IterablePlayer telemetry", () => {
     it("should skip memoryInfo entries that have no metric name", async () => {
       // Given: no memoryInfo key maps to a metric name
       const { sink } = setupSink();
-      const metricNameSpy = jest
+      const metricNameSpy = vi
         .spyOn(memoryMetricNameModule, "memoryMetricName")
         .mockReturnValue(undefined);
       const player = new IterablePlayer({
