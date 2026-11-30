@@ -165,6 +165,7 @@
     "@typescript-eslint/rule-tester": "8.62.1",
     "@typescript-eslint/utils": "8.62.1",
     "@vitest/coverage-v8": "4.1.12",
+    "@vitest/eslint-plugin": "1.6.28",
     "assert": "2.1.0",
     "babel-plugin-transform-import-meta": "2.2.1",
     "cross-env": "10.0.0",
