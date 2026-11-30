@@ -5,19 +5,22 @@
 // License, v2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/
 
+import type { Mock } from "vitest";
+
 import { MessageEvent } from "@lichtblick/suite";
 import { BATCH_INTERVAL_MS } from "@lichtblick/suite-base/components/PanelExtensionAdapter/constants";
 import MessageEventBuilder from "@lichtblick/suite-base/testing/builders/MessageEventBuilder";
 import PlayerBuilder from "@lichtblick/suite-base/testing/builders/PlayerBuilder";
 import { BasicBuilder } from "@lichtblick/test-builders";
 
+import { collateTopicSchemaConversions, convertMessage } from "./messageProcessing";
 import { createMessageRangeIterator } from "./messageRangeIterator";
 import { IteratorResult } from "../../players/IterablePlayer/IIterableSource";
 
 // Mock the message processing module
-jest.mock("./messageProcessing", () => ({
-  convertMessage: jest.fn(),
-  collateTopicSchemaConversions: jest.fn().mockReturnValue({
+vi.mock("./messageProcessing", () => ({
+  convertMessage: vi.fn(),
+  collateTopicSchemaConversions: vi.fn().mockReturnValue({
     topicSchemaConverters: new Map(),
     unconvertedSubscriptionTopics: new Set(),
   }),
@@ -29,10 +32,9 @@ describe("createMessageRangeIterator", () => {
   const mockMessageConverters: never[] = [];
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     // Update the mock to include our test topic in unconvertedSubscriptionTopics
-    const { collateTopicSchemaConversions } = jest.requireMock("./messageProcessing");
-    collateTopicSchemaConversions.mockReturnValue({
+    (collateTopicSchemaConversions as Mock).mockReturnValue({
       topicSchemaConverters: new Map(),
       unconvertedSubscriptionTopics: new Set([mockTopic]),
     });
@@ -248,7 +250,7 @@ describe("createMessageRangeIterator", () => {
 
     // Create an iterator with artificial delays to trigger time-based batching
     let mockTime = 0;
-    const performanceNowSpy = jest.spyOn(performance, "now").mockImplementation(() => mockTime);
+    const performanceNowSpy = vi.spyOn(performance, "now").mockImplementation(() => mockTime);
 
     // Create an iterator that advances mock time to trigger time-based batching
     async function* timedIterator(): AsyncIterableIterator<Readonly<IteratorResult>> {
@@ -294,7 +296,7 @@ describe("createMessageRangeIterator", () => {
       MessageEventBuilder.messageEvent({ topic: mockTopic }),
     );
     let mockTime = 0;
-    const performanceNowSpy = jest.spyOn(performance, "now").mockImplementation(() => mockTime);
+    const performanceNowSpy = vi.spyOn(performance, "now").mockImplementation(() => mockTime);
 
     async function* timedIterator(): AsyncIterableIterator<Readonly<IteratorResult>> {
       for (const msgEvent of mockMessages) {
@@ -325,12 +327,9 @@ describe("createMessageRangeIterator", () => {
   it("should handle message conversion when converters are available", async () => {
     const mockMessage: MessageEvent = MessageEventBuilder.messageEvent({ topic: mockTopic });
 
-    const { convertMessage, collateTopicSchemaConversions } =
-      jest.requireMock("./messageProcessing");
-
     // Mock to include topic schema converters
-    collateTopicSchemaConversions.mockReturnValue({
-      topicSchemaConverters: new Map([["test_key", jest.fn()]]),
+    (collateTopicSchemaConversions as Mock).mockReturnValue({
+      topicSchemaConverters: new Map([["test_key", vi.fn()]]),
       unconvertedSubscriptionTopics: new Set(),
     });
 
@@ -408,7 +407,7 @@ describe("createMessageRangeIterator", () => {
   });
 
   it("should handle errors gracefully", async () => {
-    (console.error as jest.Mock).mockImplementation(() => {});
+    (console.error as Mock).mockImplementation(() => {});
 
     // Create an iterator that throws an error
     async function* errorIterator(): AsyncIterableIterator<Readonly<IteratorResult>> {
@@ -450,7 +449,7 @@ describe("createMessageRangeIterator", () => {
       expect.any(Error),
     );
 
-    (console.error as jest.Mock).mockReset();
+    (console.error as Mock).mockReset();
   });
 
   it("should not yield remaining messages when cancelled", async () => {
@@ -503,8 +502,8 @@ describe("createMessageRangeIterator", () => {
           rawClosed = true;
         }
       }
-      const onBatch = jest.fn();
-      const onQuiescent = jest.fn();
+      const onBatch = vi.fn();
+      const onQuiescent = vi.fn();
       const { iterable, cancel } = createMessageRangeIterator({
         topic: mockTopic,
         rawBatchIterator: blockingIterator(),
@@ -546,8 +545,8 @@ describe("createMessageRangeIterator", () => {
       // Given an iterator that was never consumed
       const abortController = new AbortController();
       const rawBatchIterator = createMockRawBatchIterator([]);
-      const returnSpy = jest.spyOn(rawBatchIterator, "return");
-      const onQuiescent = jest.fn();
+      const returnSpy = vi.spyOn(rawBatchIterator, "return");
+      const onQuiescent = vi.fn();
       const { cancel } = createMessageRangeIterator({
         topic: mockTopic,
         rawBatchIterator,
@@ -580,7 +579,7 @@ describe("createMessageRangeIterator", () => {
         }),
       );
       let mockTime = 0;
-      const performanceNowSpy = jest.spyOn(performance, "now").mockImplementation(() => mockTime);
+      const performanceNowSpy = vi.spyOn(performance, "now").mockImplementation(() => mockTime);
       async function* timedIterator(): AsyncIterableIterator<Readonly<IteratorResult>> {
         for (let i = 0; i < mockMessages.length; i++) {
           if (i === 1) {
@@ -590,7 +589,7 @@ describe("createMessageRangeIterator", () => {
         }
       }
       const seenByCallback: MessageEvent[][] = [];
-      const onBatch = jest.fn((batch: readonly MessageEvent[]) => {
+      const onBatch = vi.fn((batch: readonly MessageEvent[]) => {
         seenByCallback.push([...batch]);
       });
 
@@ -620,7 +619,7 @@ describe("createMessageRangeIterator", () => {
 
     it("should not call onBatch when cancelled before iteration", async () => {
       // Given an iterator cancelled before it is consumed
-      const onBatch = jest.fn();
+      const onBatch = vi.fn();
       const { iterable, cancel } = createMessageRangeIterator({
         topic: mockTopic,
         rawBatchIterator: createMockRawBatchIterator(

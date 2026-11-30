@@ -1,10 +1,11 @@
-/** @jest-environment jsdom */
+/** @vitest-environment jsdom */
 
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
 
 import { act, render, renderHook } from "@testing-library/react";
 import { PropsWithChildren, useState } from "react";
+import type { MockInstance } from "vitest";
 
 import { Immutable, MessageEvent, PanelExtensionContext, RenderState } from "@lichtblick/suite";
 import { useMessagesByTopic } from "@lichtblick/suite-base/PanelAPI";
@@ -162,10 +163,10 @@ function ThreeDeeWrapper({
 }
 
 describe("panel.messages.delivered and panel.messages.rendered", () => {
-  let mockRAF: jest.SpyInstance;
+  let mockRAF: MockInstance;
 
   beforeEach(() => {
-    mockRAF = jest.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+    mockRAF = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
       queueMicrotask(() => {
         cb(performance.now());
       });
@@ -204,7 +205,7 @@ describe("panel.messages.delivered and panel.messages.rendered", () => {
     let pendingDone: (() => void) | undefined;
     // Frames handed to onRender, captured at call time (the render state object is reused).
     const renderedFrames = new Set<Immutable<RenderState>["currentFrame"]>();
-    const onRender = jest.fn((state: Immutable<RenderState>, done: () => void) => {
+    const onRender = vi.fn((state: Immutable<RenderState>, done: () => void) => {
       if (state.currentFrame != undefined) {
         renderedFrames.add(state.currentFrame);
       }

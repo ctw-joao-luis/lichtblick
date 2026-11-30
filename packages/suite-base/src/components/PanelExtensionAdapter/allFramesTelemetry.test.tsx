@@ -1,10 +1,11 @@
-/** @jest-environment jsdom */
+/** @vitest-environment jsdom */
 
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
 
 import { render } from "@testing-library/react";
 import { act } from "react";
+import type { MockInstance } from "vitest";
 
 import { Immutable, MessageEvent, PanelExtensionContext, RenderState } from "@lichtblick/suite";
 import MockPanelContextProvider from "@lichtblick/suite-base/components/MockPanelContextProvider";
@@ -146,10 +147,10 @@ describe("recordAllFramesDelivered", () => {
 });
 
 describe("PanelExtensionAdapter allFrames telemetry", () => {
-  let mockRAF: jest.SpyInstance;
+  let mockRAF: MockInstance;
 
   beforeEach(() => {
-    mockRAF = jest
+    mockRAF = vi
       .spyOn(window, "requestAnimationFrame")
       // eslint-disable-next-line @typescript-eslint/no-confusing-void-expression
       .mockImplementation((cb) => queueMicrotask(() => cb(performance.now())) as any);
@@ -223,7 +224,7 @@ describe("PanelExtensionAdapter allFrames telemetry", () => {
     // GIVEN - a disabled sink and messages whose size must not be read
     const telemetry = TelemetryBuilder.mockTelemetry({ enabled: false });
     setTelemetrySink(telemetry);
-    const sizeSpy = jest.fn(() => 10);
+    const sizeSpy = vi.fn(() => 10);
     const message = buildMessage(0, 1);
     Object.defineProperty(message, "sizeInBytes", { get: sizeSpy });
     let lastAllFrames: Immutable<RenderState>["allFrames"];

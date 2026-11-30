@@ -70,11 +70,14 @@ function FieldInput({
           value={field.value}
           disabled={field.disabled}
           readOnly={field.readonly}
-          renderOption={(props, option, { selected }) => (
-            <MenuItem selected={selected} {...props}>
-              {option}
-            </MenuItem>
-          )}
+          renderOption={(props, option, { selected }) => {
+            const { key, ...optionProps } = props;
+            return (
+              <MenuItem key={key} selected={selected} {...optionProps}>
+                {option}
+              </MenuItem>
+            );
+          }}
           slotProps={{
             clearIndicator: {
               size: "small",
