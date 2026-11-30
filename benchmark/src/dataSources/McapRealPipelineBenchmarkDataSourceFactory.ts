@@ -23,8 +23,7 @@ import { BenchmarkPipelineKind } from "./types";
 
 function initMcapWorker(): Worker {
   return new Worker(
-    // `import.meta.url` is handled natively by webpack; Jest uses the root babel config's
-    // babel-plugin-transform-import-meta (declared in the root package.json).
+    // `import.meta.url` is handled natively by webpack and by Vitest.
     new URL(
       "@lichtblick/suite-base/players/IterablePlayer/Mcap/McapIterableSourceWorker.worker",
       import.meta.url,
