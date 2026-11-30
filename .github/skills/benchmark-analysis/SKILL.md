@@ -627,7 +627,7 @@ at `benchmark/e2e/result/constants.ts` (`PHASES_ORIGINS`).
      scenario URL.
    - View: `yarn test:e2e:benchmark:viewer --dir <dir> --open`; summary:
      `yarn test:e2e:benchmark:summary`.
-   - Harness unit tests after harness questions: `yarn jest --selectProjects benchmark-e2e`.
+   - Harness unit tests after harness questions: `yarn vitest run --project benchmark-e2e`.
 8. **Route fixes** to the owning agent (Write-Ownership in `.github/agents/lb-orchestrator.agent.md`):
 
 | Code area                                                                                                                   | Owner agent                                     |

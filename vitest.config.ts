@@ -3,8 +3,6 @@
 
 import { defineConfig } from "vitest/config";
 
-// Packages are migrated from Jest to Vitest incrementally. A package listed here must not also
-// have a jest.config.json, otherwise its tests would run under both runners.
 export default defineConfig({
   test: {
     // Run hooks in declaration order like Jest. With the default "stack" order, @testing-library's
@@ -25,8 +23,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text", "lcov"],
-      // Kept separate from Jest's "coverage/" output while both runners coexist.
-      reportsDirectory: "coverage/vitest",
+      reportsDirectory: "coverage",
     },
   },
 });

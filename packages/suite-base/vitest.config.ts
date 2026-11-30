@@ -4,16 +4,10 @@
 import path from "node:path";
 import { defineProject, mergeConfig } from "vitest/config";
 
-import migratedPaths from "./vitest-migrated-paths.json";
 import { assetMocksPlugin, nearleyPlugin, rawFilePlugin } from "../../vitest.plugins";
 import { sharedProjectConfig } from "../../vitest.shared";
 
 const src = path.join(__dirname, "src");
-
-// suite-base moves to Vitest folder by folder; Jest (jest.config.cjs) runs everything else.
-const include = migratedPaths.map((migratedPath) =>
-  /\.test\.tsx?$/.test(migratedPath) ? migratedPath : `${migratedPath}/**/*.test.ts?(x)`,
-);
 
 export default mergeConfig(
   sharedProjectConfig,
@@ -41,7 +35,7 @@ export default mergeConfig(
     },
     test: {
       name: "suite-base",
-      include,
+      include: ["src/**/*.test.ts?(x)"],
       setupFiles: [
         "src/test/setup.ts",
         "src/test/setupCanvasMock.ts",
