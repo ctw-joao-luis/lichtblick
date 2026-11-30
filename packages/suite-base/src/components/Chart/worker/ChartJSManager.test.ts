@@ -1,4 +1,4 @@
-/** @jest-environment jsdom */
+/** @vitest-environment jsdom */
 
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
@@ -18,11 +18,6 @@ import { BasicBuilder } from "@lichtblick/test-builders";
 
 import ChartJSManager, { InitOpts } from "./ChartJSManager";
 import { lineSegmentLabelColor } from "./lineSegments";
-
-// Jest resolves the plugin's UMD build, whose export is the plugin itself rather than `Zoom`.
-jest.mock("@lichtblick/chartjs-plugin-zoom", () => ({
-  Zoom: jest.requireActual("@lichtblick/chartjs-plugin-zoom"),
-}));
 
 Chart.register(LineElement, PointElement, ScatterController, LinearScale);
 
