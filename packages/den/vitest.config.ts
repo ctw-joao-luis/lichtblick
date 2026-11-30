@@ -10,6 +10,7 @@ export default mergeConfig(
   defineProject({
     test: {
       name: "den",
+      include: ["**/*.test.ts?(x)"],
     },
   }),
 );

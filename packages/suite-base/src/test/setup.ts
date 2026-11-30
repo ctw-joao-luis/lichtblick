@@ -14,12 +14,27 @@
 //   found at http://www.apache.org/licenses/LICENSE-2.0
 //   You may not use this file except in compliance with the License.
 
+import util from "node:util";
 import React from "react";
-import util from "util";
 
 import setImmediate from "@lichtblick/suite-base/util/setImmediate";
 
 process.env.WASM_LZ4_ENVIRONMENT = "NODE";
+
+// While suite-base runs under both Jest and Vitest, shared test helpers use the Vitest `vi` API.
+// Under Jest, alias it to Jest's equivalent object.
+if (typeof jest !== "undefined" && typeof vi === "undefined") {
+  (globalThis as { vi?: unknown }).vi = jest;
+}
+
+// Values injected by webpack's DefinePlugin in the app, provided as real globals in tests so they
+// can be overridden or deleted per test.
+const definedGlobals = globalThis as Record<string, unknown>;
+definedGlobals.ReactNull ??= null;
+definedGlobals.LICHTBLICK_SUITE_VERSION ??= "TEST";
+definedGlobals.API_URL ??= "/";
+definedGlobals.DEV_WORKSPACE ??= "";
+definedGlobals.OTLP_ENDPOINT ??= null;
 
 function noOp() {
   // no-op
@@ -32,8 +47,7 @@ if (typeof window !== "undefined") {
     Object.defineProperty(window.URL, "createObjectURL", { value: noOp });
   }
 
-  // jsdom removes Node's setImmediate from global, but we have tests & app code that use it
-  // https://github.com/facebook/jest/pull/11222
+  // jsdom's window has no setImmediate, but we have tests & app code that use it
   (window as { setImmediate?: typeof setImmediate }).setImmediate ??= setImmediate;
 }
 
@@ -42,7 +56,7 @@ global.TextEncoder = util.TextEncoder as unknown as typeof TextEncoder;
 // React available everywhere (matches webpack config)
 global.React = React;
 
-// Jest does not include ResizeObserver.
+// jsdom does not include ResizeObserver.
 class ResizeObserverMock {
   #callback: ResizeObserverCallback;
 

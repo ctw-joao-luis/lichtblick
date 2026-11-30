@@ -10,6 +10,7 @@ export default mergeConfig(
   defineProject({
     test: {
       name: "eslint-plugin-suite",
+      include: ["**/*.test.ts?(x)"],
     },
   }),
 );

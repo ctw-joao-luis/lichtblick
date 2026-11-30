@@ -10,7 +10,6 @@ export const sharedProjectConfig = defineProject({
   test: {
     globals: true,
     environment: "node",
-    include: ["**/*.test.ts?(x)"],
     setupFiles: [path.join(__dirname, "vitest.setup.ts")],
     // Same jsdom URL as Jest (Vitest defaults to http://localhost:3000).
     environmentOptions: { jsdom: { url: "http://localhost/" } },

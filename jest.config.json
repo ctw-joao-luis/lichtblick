@@ -5,7 +5,8 @@
     "<rootDir>/benchmark/e2e/jest.config.json",
     "<rootDir>/ci/jest.config.json",
     "<rootDir>/desktop/jest.config.json",
-    "<rootDir>/packages/*/jest.config.json"
+    "<rootDir>/packages/*/jest.config.json",
+    "<rootDir>/packages/suite-base/jest.config.cjs"
   ],
   "coverageDirectory": "coverage"
 }
