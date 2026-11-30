@@ -18,12 +18,17 @@ describe("browserStorageKeys", () => {
     delete (globalThis as any).DEV_WORKSPACE;
 
     // Clear module cache to ensure fresh imports
-    jest.resetModules();
+    vi.resetModules();
   });
 
   afterEach(() => {
     // Restore original globalThis
-    Object.assign(globalThis, originalGlobalThis);
+    // Only restore the overridden values: Node's globalThis has getter-only properties (crypto).
+    for (const key of ["API_URL", "LICHTBLICK_SUITE_VERSION", "DEV_WORKSPACE"] as const) {
+      (globalThis as Record<string, unknown>)[key] = (
+        originalGlobalThis as Record<string, unknown>
+      )[key];
+    }
   });
 
   it("should generate keys without workspace prefix when DEV_WORKSPACE is not set", async () => {

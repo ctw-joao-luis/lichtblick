@@ -26,17 +26,15 @@ import type {
 
 let currentHandler: NotificationHandler | undefined = undefined;
 
-const mockSendNotification = jest.fn<
-  void,
-  [string, DetailsType, NotificationType, NotificationSeverity]
->();
+const mockSendNotification =
+  vi.fn<(...args: [string, DetailsType, NotificationType, NotificationSeverity]) => void>();
 
 const mockSetNotificationHandler = (handler?: NotificationHandler): void => {
   currentHandler = handler;
 };
 
 // The sendNotification function is monkey-patched with "expectCalledDuringTest"
-// Our jest mock doesn't have such a property and typescript complains
+// Our vitest mock doesn't have such a property and typescript complains
 (mockSendNotification as unknown as { expectCalledDuringTest: () => void }).expectCalledDuringTest =
   () => {
     if (mockSendNotification.mock.calls.length === 0) {

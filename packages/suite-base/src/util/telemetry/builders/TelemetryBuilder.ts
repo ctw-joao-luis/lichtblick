@@ -57,17 +57,17 @@ export class TelemetryBuilder {
   }
 
   /**
-   * Telemetry double whose methods are all `jest.fn()` mocks. `isEnabled()` returns `enabled`
-   * (default `true`). Test-only: requires the jest globals.
+   * Telemetry double whose methods are all `vi.fn()` mocks. `isEnabled()` returns `enabled`
+   * (default `true`). Test-only: requires the vitest globals.
    */
   public static mockTelemetry({ enabled }: { enabled?: boolean } = {}): TelemetryMock {
     return {
-      isEnabled: jest.fn(() => enabled ?? true),
-      gauge: jest.fn(),
-      counter: jest.fn(),
-      observe: jest.fn(),
-      event: jest.fn(),
-      ingest: jest.fn(),
+      isEnabled: vi.fn(() => enabled ?? true),
+      gauge: vi.fn(),
+      counter: vi.fn(),
+      observe: vi.fn(),
+      event: vi.fn(),
+      ingest: vi.fn(),
     };
   }
 }

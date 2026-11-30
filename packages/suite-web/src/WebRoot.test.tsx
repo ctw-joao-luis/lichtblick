@@ -1,4 +1,4 @@
-/** @jest-environment jsdom */
+/** @vitest-environment jsdom */
 
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
@@ -15,10 +15,9 @@ import { WebRoot } from "./WebRoot";
 
 const mockSharedRootProps: Array<Record<string, unknown>> = [];
 
-jest.mock("@lichtblick/suite-base", () => {
-  const Stub = jest.fn();
+vi.mock("@lichtblick/suite-base", () => {
+  const Stub = vi.fn();
   return {
-    __esModule: true,
     AppSetting: { SHOW_DEBUG_PANELS: "showDebugPanels" },
     IdbExtensionLoader: Stub,
     RemoteExtensionLoader: Stub,
@@ -37,13 +36,12 @@ jest.mock("@lichtblick/suite-base", () => {
   };
 });
 
-jest.mock("@lichtblick/suite-base/constants/config", () => ({
+vi.mock("@lichtblick/suite-base/constants/config", () => ({
   APP_CONFIG: { apiUrl: undefined },
 }));
 
-jest.mock("./services/LocalStorageAppConfiguration", () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock("./services/LocalStorageAppConfiguration", () => ({
+  default: vi.fn(),
 }));
 
 describe("WebRoot", () => {

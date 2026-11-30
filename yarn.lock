@@ -3771,6 +3771,7 @@ __metadata:
     use-debounce: "npm:10.0.0"
     use-immer: "npm:0.11.0"
     uuid: "npm:14.0.0"
+    vitest-canvas-mock: "npm:1.2.0"
     vm-browserify: "npm:1.1.2"
     webpack: "npm:5.108.3"
     zustand: "npm:4.5.7"
@@ -17228,7 +17229,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"moo-color@npm:^1.0.2":
+"moo-color@npm:^1.0.2, moo-color@npm:^1.0.3":
   version: 1.0.3
   resolution: "moo-color@npm:1.0.3"
   dependencies:
@@ -22599,6 +22600,18 @@ __metadata:
   bin:
     vite: bin/vite.js
   checksum: 10/514db40767dd36afb750a9f6c365f293de14a0e5942fc47303e69d67c8b9c04db708cdf07d401459aa0b8fac9bdbc6c051cd602033e354ecc8df1e680d8267d3
+  languageName: node
+  linkType: hard
+
+"vitest-canvas-mock@npm:1.2.0":
+  version: 1.2.0
+  resolution: "vitest-canvas-mock@npm:1.2.0"
+  dependencies:
+    cssfontparser: "npm:^1.2.1"
+    moo-color: "npm:^1.0.3"
+  peerDependencies:
+    vitest: ^3.0.0 || ^4.0.0 || ^5.0.0
+  checksum: 10/abf934ec2be4381e6298040b784c28b6ac5f1b3646bddaa76287bfc9f3a200aac7e8c4da5e4bbfb9f01ef8c8f5cf696499c47cf024283feb330d95699b9ca5b3
   languageName: node
   linkType: hard
 

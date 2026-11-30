@@ -16,7 +16,9 @@ export default defineConfig({
       "packages/hooks",
       "packages/mcap-support",
       "packages/message-path",
+      "packages/suite-base",
       "packages/suite-desktop",
+      "packages/suite-web",
     ],
     coverage: {
       provider: "v8",

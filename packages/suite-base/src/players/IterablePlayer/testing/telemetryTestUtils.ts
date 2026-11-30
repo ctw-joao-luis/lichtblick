@@ -17,8 +17,8 @@ import { TelemetryMock } from "@lichtblick/suite-base/util/telemetry/builders/ty
 export function installTestTelemetrySink(realm = "renderer"): BufferedTelemetrySink {
   const sink = new BufferedTelemetrySink({
     realm,
-    setInterval: jest.fn(),
-    clearInterval: jest.fn(),
+    setInterval: vi.fn(),
+    clearInterval: vi.fn(),
   });
   setTelemetrySink(sink);
   return sink;
