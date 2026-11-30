@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
 
+import type { Mock, MockedFunction } from "vitest";
+
 import { ComlinkWrap } from "@lichtblick/den/worker";
 import {
   BufferedTelemetrySink,
@@ -13,30 +15,26 @@ import { TelemetryBuilder } from "@lichtblick/suite-base/util/telemetry/builders
 import { WorkerSerializedIterableSource } from "./WorkerSerializedIterableSource";
 import { SUPERSEDED_INITIALIZE_ERROR_MESSAGE, TELEMETRY_FINAL_DRAIN_TIMEOUT_MS } from "./constants";
 
-jest.mock("@lichtblick/den/worker", () => ({
-  ComlinkWrap: jest.fn(),
+vi.mock("@lichtblick/den/worker", () => ({
+  ComlinkWrap: vi.fn(),
 }));
 
-const mockComlinkWrap = ComlinkWrap as jest.MockedFunction<typeof ComlinkWrap>;
+const mockComlinkWrap = ComlinkWrap as MockedFunction<typeof ComlinkWrap>;
 
 function makeMockRemote(
-  overrides: {
-    terminate?: jest.Mock;
-    drainTelemetry?: jest.Mock;
-    enableTelemetry?: jest.Mock;
-  } = {},
+  overrides: { terminate?: Mock; drainTelemetry?: Mock; enableTelemetry?: Mock } = {},
 ) {
   return {
-    initialize: jest.fn().mockResolvedValue({ topics: [] }),
-    terminate: overrides.terminate ?? jest.fn().mockResolvedValue(undefined),
-    enableTelemetry: overrides.enableTelemetry ?? jest.fn().mockResolvedValue(undefined),
-    drainTelemetry: overrides.drainTelemetry ?? jest.fn().mockResolvedValue(undefined),
+    initialize: vi.fn().mockResolvedValue({ topics: [] }),
+    terminate: overrides.terminate ?? vi.fn().mockResolvedValue(undefined),
+    enableTelemetry: overrides.enableTelemetry ?? vi.fn().mockResolvedValue(undefined),
+    drainTelemetry: overrides.drainTelemetry ?? vi.fn().mockResolvedValue(undefined),
   };
 }
 
-function mockWorker(remote: ReturnType<typeof makeMockRemote>, dispose: jest.Mock = jest.fn()) {
+function mockWorker(remote: ReturnType<typeof makeMockRemote>, dispose: Mock = vi.fn()) {
   mockComlinkWrap.mockReturnValueOnce({
-    remote: jest.fn().mockResolvedValue(remote) as any,
+    remote: vi.fn().mockResolvedValue(remote) as any,
     dispose,
   });
   return dispose;
@@ -56,10 +54,10 @@ describe("WorkerSerializedIterableSource", () => {
 
   it("still disposes the worker when the remote's terminate() rejects", async () => {
     // GIVEN: an initialized source whose worker-side terminate() rejects.
-    const dispose = jest.fn();
-    const remote = makeMockRemote({ terminate: jest.fn().mockRejectedValue(new Error("boom")) });
+    const dispose = vi.fn();
+    const remote = makeMockRemote({ terminate: vi.fn().mockRejectedValue(new Error("boom")) });
     mockComlinkWrap.mockReturnValueOnce({
-      remote: jest.fn().mockResolvedValue(remote) as any,
+      remote: vi.fn().mockResolvedValue(remote) as any,
       dispose,
     });
     const source = makeSource();
@@ -75,10 +73,10 @@ describe("WorkerSerializedIterableSource", () => {
   it("should reject a superseded initialize() and keep the newer worker", async () => {
     // GIVEN: a first initialize() whose worker creation is left pending
     const staleRemote = makeMockRemote();
-    const staleDispose = jest.fn();
+    const staleDispose = vi.fn();
     let resolveStaleWorker: (value: typeof staleRemote) => void = () => {};
     mockComlinkWrap.mockReturnValueOnce({
-      remote: jest.fn().mockReturnValue(
+      remote: vi.fn().mockReturnValue(
         new Promise<typeof staleRemote>((resolve) => {
           resolveStaleWorker = resolve;
         }),
@@ -103,14 +101,14 @@ describe("WorkerSerializedIterableSource", () => {
 
   it("does not let a concurrent initialize() worker get disposed or cleared by an in-flight terminate()", async () => {
     // GIVEN: a first initialized worker whose terminate() call is left pending.
-    const dispose1 = jest.fn();
+    const dispose1 = vi.fn();
     let resolveTerminate1: () => void = () => {};
     const terminate1Promise = new Promise<void>((resolve) => {
       resolveTerminate1 = resolve;
     });
-    const remote1 = makeMockRemote({ terminate: jest.fn().mockReturnValue(terminate1Promise) });
+    const remote1 = makeMockRemote({ terminate: vi.fn().mockReturnValue(terminate1Promise) });
     mockComlinkWrap.mockReturnValueOnce({
-      remote: jest.fn().mockResolvedValue(remote1) as any,
+      remote: vi.fn().mockResolvedValue(remote1) as any,
       dispose: dispose1,
     });
     const source = makeSource();
@@ -120,10 +118,10 @@ describe("WorkerSerializedIterableSource", () => {
     const firstTerminate = source.terminate();
 
     // ...and, before it resolves, initialize() is called again, producing a second worker.
-    const dispose2 = jest.fn();
+    const dispose2 = vi.fn();
     const remote2 = makeMockRemote();
     mockComlinkWrap.mockReturnValueOnce({
-      remote: jest.fn().mockResolvedValue(remote2) as any,
+      remote: vi.fn().mockResolvedValue(remote2) as any,
       dispose: dispose2,
     });
     await source.initialize();
@@ -148,17 +146,17 @@ describe("WorkerSerializedIterableSource", () => {
     let mainSink: BufferedTelemetrySink;
 
     beforeEach(() => {
-      jest.useFakeTimers();
+      vi.useFakeTimers();
       mainSink = new BufferedTelemetrySink({
         realm: "renderer",
-        setInterval: jest.fn(),
-        clearInterval: jest.fn(),
+        setInterval: vi.fn(),
+        clearInterval: vi.fn(),
       });
     });
 
     afterEach(() => {
       setTelemetrySink(undefined);
-      jest.useRealTimers();
+      vi.useRealTimers();
     });
 
     it("is not started when main-thread telemetry is disabled", async () => {
@@ -169,28 +167,28 @@ describe("WorkerSerializedIterableSource", () => {
 
       // When
       await source.initialize();
-      await jest.advanceTimersByTimeAsync(5000);
+      await vi.advanceTimersByTimeAsync(5000);
       await source.terminate();
 
       // Then
       expect(remote.enableTelemetry).not.toHaveBeenCalled();
       expect(remote.drainTelemetry).not.toHaveBeenCalled();
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
     });
 
     it("enables the worker realm before initialize() and ingests drained batches at 1 Hz", async () => {
       // Given
       setTelemetrySink(mainSink);
       const batch: TelemetryBatch = TelemetryBuilder.batch({ realm: "worker:x" });
-      const remote = makeMockRemote({ drainTelemetry: jest.fn().mockResolvedValue(batch) });
+      const remote = makeMockRemote({ drainTelemetry: vi.fn().mockResolvedValue(batch) });
       mockWorker(remote);
       const source = makeSource();
 
       // When
       await source.initialize();
-      await jest.advanceTimersByTimeAsync(999);
+      await vi.advanceTimersByTimeAsync(999);
       const drainsBeforeTick = remote.drainTelemetry.mock.calls.length;
-      await jest.advanceTimersByTimeAsync(1);
+      await vi.advanceTimersByTimeAsync(1);
 
       // Then
       expect(remote.enableTelemetry).toHaveBeenCalledWith(expect.stringMatching(/^worker:\d+$/));
@@ -208,7 +206,7 @@ describe("WorkerSerializedIterableSource", () => {
       // Given: a drain that never resolves on its own.
       setTelemetrySink(mainSink);
       let resolveDrain: (value: TelemetryBatch | undefined) => void = () => {};
-      const drainTelemetry = jest.fn().mockReturnValueOnce(
+      const drainTelemetry = vi.fn().mockReturnValueOnce(
         new Promise<TelemetryBatch | undefined>((resolve) => {
           resolveDrain = resolve;
         }),
@@ -219,7 +217,7 @@ describe("WorkerSerializedIterableSource", () => {
       await source.initialize();
 
       // When
-      await jest.advanceTimersByTimeAsync(3000);
+      await vi.advanceTimersByTimeAsync(3000);
 
       // Then
       expect(drainTelemetry).toHaveBeenCalledTimes(1);
@@ -232,14 +230,14 @@ describe("WorkerSerializedIterableSource", () => {
       // Given
       setTelemetrySink(mainSink);
       const finalBatch = TelemetryBuilder.batch({ realm: "worker:final" });
-      const remote = makeMockRemote({ drainTelemetry: jest.fn().mockResolvedValue(finalBatch) });
+      const remote = makeMockRemote({ drainTelemetry: vi.fn().mockResolvedValue(finalBatch) });
       const dispose = mockWorker(remote);
       const source = makeSource();
       await source.initialize();
 
       // When
       await source.terminate();
-      await jest.advanceTimersByTimeAsync(5000);
+      await vi.advanceTimersByTimeAsync(5000);
 
       // Then
       expect(remote.drainTelemetry).toHaveBeenCalledTimes(1);
@@ -247,14 +245,14 @@ describe("WorkerSerializedIterableSource", () => {
       expect(remote.terminate.mock.invocationCallOrder[0]).toBeLessThan(drainOrder);
       expect(drainOrder).toBeLessThan(dispose.mock.invocationCallOrder[0]!);
       expect(mainSink.drain().records).toEqual(finalBatch.records);
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
     });
 
     it("still disposes the worker when the final drain fails", async () => {
       // Given
       setTelemetrySink(mainSink);
       const remote = makeMockRemote({
-        drainTelemetry: jest.fn().mockRejectedValue(new Error("worker gone")),
+        drainTelemetry: vi.fn().mockRejectedValue(new Error("worker gone")),
       });
       const dispose = mockWorker(remote);
       const source = makeSource();
@@ -265,7 +263,7 @@ describe("WorkerSerializedIterableSource", () => {
 
       // Then
       expect(dispose).toHaveBeenCalledTimes(1);
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
     });
 
     it("stops pulling from the previous worker when initialize() is called again", async () => {
@@ -280,16 +278,16 @@ describe("WorkerSerializedIterableSource", () => {
       const remote2 = makeMockRemote();
       mockWorker(remote2);
       await source.initialize();
-      await jest.advanceTimersByTimeAsync(1000);
+      await vi.advanceTimersByTimeAsync(1000);
 
       // Then
       expect(dispose1).toHaveBeenCalledTimes(1);
       expect(remote1.drainTelemetry).not.toHaveBeenCalled();
       expect(remote2.drainTelemetry).toHaveBeenCalledTimes(1);
-      expect(jest.getTimerCount()).toBe(1);
+      expect(vi.getTimerCount()).toBe(1);
 
       await source.terminate();
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
     });
 
     it("should assign a distinct worker:<n> realm to every worker instance, including re-initialization", async () => {
@@ -330,10 +328,10 @@ describe("WorkerSerializedIterableSource", () => {
 
       // When
       await source.terminate();
-      await jest.advanceTimersByTimeAsync(5000);
+      await vi.advanceTimersByTimeAsync(5000);
 
       // Then
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
       expect(remote.drainTelemetry).toHaveBeenCalledTimes(1);
       expect(dispose).toHaveBeenCalledTimes(1);
     });
@@ -342,7 +340,7 @@ describe("WorkerSerializedIterableSource", () => {
       // Given
       setTelemetrySink(mainSink);
       const remote = makeMockRemote({
-        enableTelemetry: jest.fn().mockRejectedValue(new Error("no telemetry")),
+        enableTelemetry: vi.fn().mockRejectedValue(new Error("no telemetry")),
       });
       mockWorker(remote);
       const source = makeSource();
@@ -354,22 +352,22 @@ describe("WorkerSerializedIterableSource", () => {
       // Then
       expect(initialization).toEqual({ topics: [] });
       expect(remote.initialize).toHaveBeenCalledTimes(1);
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
     });
 
     it("enable failure stops the timer", async () => {
       // Given
       setTelemetrySink(mainSink);
       const remote = makeMockRemote({
-        enableTelemetry: jest.fn().mockRejectedValue(new Error("no telemetry")),
+        enableTelemetry: vi.fn().mockRejectedValue(new Error("no telemetry")),
       });
       const dispose = mockWorker(remote);
       const source = makeSource();
 
       // When
       await source.initialize();
-      const timersAfterInitialize = jest.getTimerCount();
-      await jest.advanceTimersByTimeAsync(5000);
+      const timersAfterInitialize = vi.getTimerCount();
+      await vi.advanceTimersByTimeAsync(5000);
       await source.terminate();
 
       // Then: no periodic drain ran, only terminate()'s final drain, and the worker is disposed.
@@ -382,31 +380,31 @@ describe("WorkerSerializedIterableSource", () => {
       // Given: a periodic drain that never settles (dead worker)
       setTelemetrySink(mainSink);
       const remote = makeMockRemote({
-        drainTelemetry: jest.fn().mockReturnValue(new Promise<never>(() => {})),
+        drainTelemetry: vi.fn().mockReturnValue(new Promise<never>(() => {})),
       });
       const dispose = mockWorker(remote);
       const source = makeSource();
       await source.initialize();
-      await jest.advanceTimersByTimeAsync(1000);
+      await vi.advanceTimersByTimeAsync(1000);
       expect(remote.drainTelemetry).toHaveBeenCalledTimes(1);
 
       // When
       const terminating = source.terminate();
-      await jest.advanceTimersByTimeAsync(TELEMETRY_FINAL_DRAIN_TIMEOUT_MS);
+      await vi.advanceTimersByTimeAsync(TELEMETRY_FINAL_DRAIN_TIMEOUT_MS);
       await terminating;
 
       // Then: the worker is disposed, no final drain was started after the deadline and no timer
       // is left running.
       expect(dispose).toHaveBeenCalledTimes(1);
       expect(remote.drainTelemetry).toHaveBeenCalledTimes(1);
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
     });
 
     it("should still dispose the worker when the final drain never settles", async () => {
       // Given: a worker whose drain never settles (dead worker), and no periodic drain in flight
       setTelemetrySink(mainSink);
       const remote = makeMockRemote({
-        drainTelemetry: jest.fn().mockReturnValue(new Promise<never>(() => {})),
+        drainTelemetry: vi.fn().mockReturnValue(new Promise<never>(() => {})),
       });
       const dispose = mockWorker(remote);
       const source = makeSource();
@@ -414,13 +412,13 @@ describe("WorkerSerializedIterableSource", () => {
 
       // When
       const terminating = source.terminate();
-      await jest.advanceTimersByTimeAsync(TELEMETRY_FINAL_DRAIN_TIMEOUT_MS);
+      await vi.advanceTimersByTimeAsync(TELEMETRY_FINAL_DRAIN_TIMEOUT_MS);
       await terminating;
 
       // Then
       expect(dispose).toHaveBeenCalledTimes(1);
       expect(remote.drainTelemetry).toHaveBeenCalledTimes(1);
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
     });
 
     it("should ingest an in-flight periodic batch before the final batch on terminate", async () => {
@@ -436,7 +434,7 @@ describe("WorkerSerializedIterableSource", () => {
         records: [TelemetryBuilder.event({ realm, sequence: 1 })],
       });
       let resolvePeriodic: (batch: TelemetryBatch) => void = () => {};
-      const drainTelemetry = jest
+      const drainTelemetry = vi
         .fn()
         .mockReturnValueOnce(
           new Promise<TelemetryBatch>((resolve) => {
@@ -448,28 +446,28 @@ describe("WorkerSerializedIterableSource", () => {
       mockWorker(remote);
       const source = makeSource();
       await source.initialize();
-      await jest.advanceTimersByTimeAsync(1000);
+      await vi.advanceTimersByTimeAsync(1000);
 
       // When
       const terminating = source.terminate();
-      await jest.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(0);
       resolvePeriodic(periodicBatch);
       await terminating;
 
       // Then
       expect(drainTelemetry).toHaveBeenCalledTimes(2);
       expect(mainSink.drain().records.map((record) => record.sequence)).toEqual([0, 1]);
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
     });
 
     it("should reject as superseded and not start the bridge when terminate() runs while the worker is being created", async () => {
       // Given: a worker whose initializeWorker() call is left pending.
       setTelemetrySink(mainSink);
       const remote = makeMockRemote();
-      const dispose = jest.fn();
+      const dispose = vi.fn();
       let resolveInitializeWorker: (value: typeof remote) => void = () => {};
       mockComlinkWrap.mockReturnValueOnce({
-        remote: jest.fn().mockReturnValue(
+        remote: vi.fn().mockReturnValue(
           new Promise<typeof remote>((resolve) => {
             resolveInitializeWorker = resolve;
           }),
@@ -486,12 +484,12 @@ describe("WorkerSerializedIterableSource", () => {
       // Then: the pending initialize() rejects as superseded without calling into the stale
       // worker, which is neither bridged nor published as the active remote.
       await expect(initializing).rejects.toThrow(SUPERSEDED_INITIALIZE_ERROR_MESSAGE);
-      await jest.advanceTimersByTimeAsync(5000);
+      await vi.advanceTimersByTimeAsync(5000);
       expect(dispose).toHaveBeenCalledTimes(1);
       expect(remote.initialize).not.toHaveBeenCalled();
       expect(remote.enableTelemetry).not.toHaveBeenCalled();
       expect(remote.drainTelemetry).not.toHaveBeenCalled();
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
       expect(() => source.getMessageCursor({ topics: new Map() })).toThrow("not initialized");
     });
 
@@ -500,7 +498,7 @@ describe("WorkerSerializedIterableSource", () => {
       setTelemetrySink(mainSink);
       let resolveEnable: () => void = () => {};
       const remote = makeMockRemote({
-        enableTelemetry: jest.fn().mockReturnValue(
+        enableTelemetry: vi.fn().mockReturnValue(
           new Promise<void>((resolve) => {
             resolveEnable = resolve;
           }),
@@ -509,7 +507,7 @@ describe("WorkerSerializedIterableSource", () => {
       const dispose = mockWorker(remote);
       const source = makeSource();
       const initializing = source.initialize();
-      await jest.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(0);
       expect(remote.enableTelemetry).toHaveBeenCalledTimes(1);
 
       // When: terminate() completes before enableTelemetry() resolves.
@@ -517,13 +515,13 @@ describe("WorkerSerializedIterableSource", () => {
       const drainsAfterTerminate = remote.drainTelemetry.mock.calls.length;
       resolveEnable();
       await initializing;
-      await jest.advanceTimersByTimeAsync(5000);
+      await vi.advanceTimersByTimeAsync(5000);
 
       // Then: only terminate()'s final drain happened and no timer is left running.
       expect(dispose).toHaveBeenCalledTimes(1);
       expect(drainsAfterTerminate).toBe(1);
       expect(remote.drainTelemetry).toHaveBeenCalledTimes(1);
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
     });
 
     it("should report worker drops of bridged batches in the main sink's ingestedDroppedRecords", async () => {
@@ -532,7 +530,7 @@ describe("WorkerSerializedIterableSource", () => {
       const realm = TelemetryBuilder.realm();
       const dropped = 7;
       const remote = makeMockRemote({
-        drainTelemetry: jest
+        drainTelemetry: vi
           .fn()
           .mockResolvedValue(TelemetryBuilder.batch({ realm, records: [], dropped })),
       });
@@ -541,7 +539,7 @@ describe("WorkerSerializedIterableSource", () => {
       await source.initialize();
 
       // When: two periodic drains + the final drain
-      await jest.advanceTimersByTimeAsync(2000);
+      await vi.advanceTimersByTimeAsync(2000);
       await source.terminate();
 
       // Then: the main sink's own drop count is unaffected

@@ -1,29 +1,31 @@
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
 
+import type { Mock } from "vitest";
+
 import { HydratedSourcePool, SourceHydrator } from "./HydratedSourcePool";
 
-// Build a hydrator whose open() yields a distinct value and whose open/close are jest spies so
+// Build a hydrator whose open() yields a distinct value and whose open/close are mock spies so
 // tests can assert on hydration and eviction.
 function makeHydrator(
   value: unknown,
   weight?: number,
 ): SourceHydrator<unknown> & {
-  open: jest.Mock;
-  close: jest.Mock;
-  weigh?: jest.Mock;
+  open: Mock;
+  close: Mock;
+  weigh?: Mock;
 } {
   const hydrator: SourceHydrator<unknown> & {
-    open: jest.Mock;
-    close: jest.Mock;
-    weigh?: jest.Mock;
+    open: Mock;
+    close: Mock;
+    weigh?: Mock;
   } = {
-    open: jest.fn().mockResolvedValue(value),
-    close: jest.fn().mockResolvedValue(undefined),
+    open: vi.fn().mockResolvedValue(value),
+    close: vi.fn().mockResolvedValue(undefined),
   };
 
   if (weight != undefined) {
-    hydrator.weigh = jest.fn().mockReturnValue(weight);
+    hydrator.weigh = vi.fn().mockReturnValue(weight);
   }
 
   return hydrator;
@@ -197,10 +199,10 @@ describe("HydratedSourcePool", () => {
     // logged.
     expect(hydratorB.close).toHaveBeenCalledTimes(1);
     expect(pool.getStats()).toMatchObject({ closes: 1, residentCount: 0 });
-    expect((console.error as jest.Mock).mock.calls[0]?.[0]).toBe(
+    expect((console.error as Mock).mock.calls[0]?.[0]).toBe(
       "HydratedSourcePool terminate close failed",
     );
-    (console.error as jest.Mock).mockClear();
+    (console.error as Mock).mockClear();
   });
 
   it("should not account the weight of a hydration that resolves after terminate()", async () => {
@@ -279,8 +281,8 @@ describe("HydratedSourcePool", () => {
     const pool = new HydratedSourcePool({ maxCount: 2 });
     const token = {};
     const hydrator = {
-      open: jest.fn().mockRejectedValueOnce(new Error("boom")).mockResolvedValueOnce("recovered"),
-      close: jest.fn().mockResolvedValue(undefined),
+      open: vi.fn().mockRejectedValueOnce(new Error("boom")).mockResolvedValueOnce("recovered"),
+      close: vi.fn().mockResolvedValue(undefined),
     };
 
     // WHEN/THEN: the first acquire rejects and the broken entry is removed.
@@ -492,10 +494,10 @@ describe("HydratedSourcePool", () => {
         failures: 0,
         overBudget: false,
       });
-      const errorCalls = (console.error as jest.Mock).mock.calls;
+      const errorCalls = (console.error as Mock).mock.calls;
       expect(errorCalls).toHaveLength(1);
       expect(errorCalls[0]?.[0]).toBe("HydratedSourcePool evict close failed");
-      (console.error as jest.Mock).mockClear();
+      (console.error as Mock).mockClear();
 
       // THEN: the evicted (failed-close) token is re-hydrated on demand like any other victim.
       const value = await pool.acquire(tokens[1]!, hydratorB!);
@@ -593,11 +595,11 @@ describe("HydratedSourcePool", () => {
     const pool = new HydratedSourcePool({ maxBytes: 1000, maxCount: 2 });
     const failingToken = {};
     const failingHydrator: SourceHydrator<unknown> & {
-      open: jest.Mock;
-      close: jest.Mock;
+      open: Mock;
+      close: Mock;
     } = {
-      open: jest.fn().mockRejectedValue(new Error("boom")),
-      close: jest.fn().mockResolvedValue(undefined),
+      open: vi.fn().mockRejectedValue(new Error("boom")),
+      close: vi.fn().mockResolvedValue(undefined),
     };
 
     // WHEN: the same token is acquired twice concurrently.
@@ -627,9 +629,9 @@ describe("HydratedSourcePool", () => {
     // GIVEN: a token with no resident entry and a hydrator whose open() always rejects.
     const pool = new HydratedSourcePool({ maxCount: 2 });
     const token = {};
-    const hydrator: SourceHydrator<unknown> & { open: jest.Mock; close: jest.Mock } = {
-      open: jest.fn().mockRejectedValue(new Error("boom")),
-      close: jest.fn().mockResolvedValue(undefined),
+    const hydrator: SourceHydrator<unknown> & { open: Mock; close: Mock } = {
+      open: vi.fn().mockRejectedValue(new Error("boom")),
+      close: vi.fn().mockResolvedValue(undefined),
     };
 
     // WHEN: a third acquire() joins the same token while the first two are still in flight
@@ -649,7 +651,7 @@ describe("HydratedSourcePool", () => {
     // WHEN: the token is retried after the failure.
     const value = await pool.acquire(token, {
       ...hydrator,
-      open: jest.fn().mockResolvedValue("ok"),
+      open: vi.fn().mockResolvedValue("ok"),
     });
 
     // THEN: the retry succeeds normally.
@@ -740,11 +742,11 @@ describe("HydratedSourcePool", () => {
       const pool = new HydratedSourcePool({ maxCount: 1 });
       const tokenA = {};
       let resolveClose: (() => void) | undefined;
-      const closeStarted = jest.fn();
-      const closeFinished = jest.fn();
-      const hydratorA: SourceHydrator<unknown> & { open: jest.Mock; close: jest.Mock } = {
-        open: jest.fn().mockResolvedValue("A-instance"),
-        close: jest.fn().mockImplementation(async () => {
+      const closeStarted = vi.fn();
+      const closeFinished = vi.fn();
+      const hydratorA: SourceHydrator<unknown> & { open: Mock; close: Mock } = {
+        open: vi.fn().mockResolvedValue("A-instance"),
+        close: vi.fn().mockImplementation(async () => {
           closeStarted();
           await new Promise<void>((resolve) => {
             resolveClose = resolve;

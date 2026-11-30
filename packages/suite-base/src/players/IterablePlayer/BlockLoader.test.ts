@@ -49,7 +49,7 @@ class TestSource implements IDeserializedIterableSource {
   }
 }
 
-const consoleErrorMock = console.error as ReturnType<typeof jest.fn>;
+const consoleErrorMock = console.error as ReturnType<typeof vi.fn>;
 
 describe("BlockLoader", () => {
   it("should make an empty block loader", async () => {
@@ -239,6 +239,7 @@ describe("BlockLoader", () => {
                 needTopics: new Map(),
                 sizeInBytes: 2,
               },
+              undefined,
             ],
             startTime: { sec: 0, nsec: 0 },
           },
@@ -537,6 +538,7 @@ describe("BlockLoader", () => {
                 needTopics: new Map(),
                 sizeInBytes: 50,
               },
+              undefined,
             ],
             startTime: { sec: 0, nsec: 0 },
           },

@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
 
+import type { Mocked } from "vitest";
+
 import InitializationSourceBuilder from "@lichtblick/suite-base/testing/builders/InitializationSourceBuilder";
 import {
   BufferedTelemetrySink,
@@ -47,12 +49,12 @@ class PoolBackedSource implements ISerializedIterableSource {
 
 describe("WorkerSerializedIterableSourceWorker telemetry", () => {
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
   });
 
   afterEach(() => {
     setTelemetrySink(undefined);
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("returns undefined from drainTelemetry() when telemetry was never enabled", () => {
@@ -82,7 +84,7 @@ describe("WorkerSerializedIterableSourceWorker telemetry", () => {
     expect(sink.isEnabled()).toBe(true);
     expect(getTelemetry()).toBe(sink);
     // The sink's publish timer is running.
-    expect(jest.getTimerCount()).toBe(1);
+    expect(vi.getTimerCount()).toBe(1);
     expect(batch?.realm).toBe("worker:7");
     expect(batch?.records).toEqual([
       expect.objectContaining({ kind: "event", name: "preload", realm: "worker:7" }),
@@ -108,7 +110,7 @@ describe("WorkerSerializedIterableSourceWorker telemetry", () => {
     expect(terminatedPins).toMatchObject({ value: 1, labels: { poolId: "multi" } });
     // ...and the sink is disposed: realm reverted to no-op, no timer left behind.
     expect(getTelemetry().isEnabled()).toBe(false);
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("should flush the final pool counters even when the source's terminate() rejects", async () => {
@@ -118,7 +120,7 @@ describe("WorkerSerializedIterableSourceWorker telemetry", () => {
     worker.enableTelemetry("worker:1");
     await worker.initialize();
     worker.drainTelemetry();
-    jest.spyOn(source, "terminate").mockImplementation(async () => {
+    vi.spyOn(source, "terminate").mockImplementation(async function () {
       await source.pool?.terminate();
       throw new Error("terminate failed");
     });
@@ -134,7 +136,7 @@ describe("WorkerSerializedIterableSourceWorker telemetry", () => {
     );
     expect(activePins).toMatchObject({ value: 0, realm: "worker:1" });
     expect(getTelemetry().isEnabled()).toBe(false);
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("should keep realm sequences contiguous across periodic drains and the final drain", async () => {
@@ -146,7 +148,7 @@ describe("WorkerSerializedIterableSourceWorker telemetry", () => {
     // When: periodic publishes (1 Hz sink timer) drained in between, then terminate + final drain
     const batches = [worker.drainTelemetry()];
     for (let i = 0; i < 3; i++) {
-      jest.advanceTimersByTime(1000);
+      vi.advanceTimersByTime(1000);
       batches.push(worker.drainTelemetry());
     }
     await worker.terminate();
@@ -172,22 +174,21 @@ describe("WorkerSerializedIterableSourceWorker telemetry", () => {
     // Then
     expect(getTelemetry().isEnabled()).toBe(false);
     expect(worker.drainTelemetry()).toBeUndefined();
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("should forward metrics of worker-side sources constructed before enableTelemetry() to the main sink", async () => {
     // Given: like McapIterableSourceWorker's initialize(), the MultiIterableSource is constructed
     // before the main thread enables the worker realm sink.
-    const SourceConstructor = jest.fn().mockImplementation(
-      () =>
-        ({
-          initialize: jest.fn().mockResolvedValue(InitializationSourceBuilder.initialization()),
-          messageIterator: jest.fn(),
-          getBackfillMessages: jest.fn().mockResolvedValue([]),
-          getStart: jest.fn().mockReturnValue({ sec: 0, nsec: 0 }),
-          getEnd: jest.fn().mockReturnValue({ sec: 10, nsec: 0 }),
-        }) as jest.Mocked<IIterableSource>,
-    );
+    const SourceConstructor = vi.fn().mockImplementation(function () {
+      return {
+        initialize: vi.fn().mockResolvedValue(InitializationSourceBuilder.initialization()),
+        messageIterator: vi.fn(),
+        getBackfillMessages: vi.fn().mockResolvedValue([]),
+        getStart: vi.fn().mockReturnValue({ sec: 0, nsec: 0 }),
+        getEnd: vi.fn().mockReturnValue({ sec: 10, nsec: 0 }),
+      } as Mocked<IIterableSource>;
+    });
     const multiSource = new MultiIterableSource(
       { type: "files", files: [new Blob(), new Blob()] },
       SourceConstructor,
@@ -195,8 +196,8 @@ describe("WorkerSerializedIterableSourceWorker telemetry", () => {
     const worker = new WorkerSerializedIterableSourceWorker(multiSource);
     const mainSink = new BufferedTelemetrySink({
       realm: "renderer",
-      setInterval: jest.fn(),
-      clearInterval: jest.fn(),
+      setInterval: vi.fn(),
+      clearInterval: vi.fn(),
     });
 
     // When: enable → initialize → backfill in the worker, one 1 Hz publish, then drain + ingest
@@ -204,7 +205,7 @@ describe("WorkerSerializedIterableSourceWorker telemetry", () => {
     worker.enableTelemetry("worker:4");
     await worker.initialize();
     await worker.getBackfillMessages({ topics: new Map(), time: { sec: 5, nsec: 0 } });
-    jest.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(1000);
     const batch = worker.drainTelemetry();
     mainSink.ingest(batch!);
 
