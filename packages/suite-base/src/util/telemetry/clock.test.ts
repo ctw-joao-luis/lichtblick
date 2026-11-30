@@ -10,8 +10,8 @@ describe("monotonicNow", () => {
     // Given
     const timeOrigin = BasicBuilder.number({ min: 1_000_000, max: 2_000_000 });
     const elapsed = BasicBuilder.float(0, 10_000);
-    jest.spyOn(globalThis.performance, "timeOrigin", "get").mockReturnValue(timeOrigin);
-    jest.spyOn(globalThis.performance, "now").mockReturnValue(elapsed);
+    vi.spyOn(globalThis.performance, "timeOrigin", "get").mockReturnValue(timeOrigin);
+    vi.spyOn(globalThis.performance, "now").mockReturnValue(elapsed);
 
     // When
     const result = monotonicNow();

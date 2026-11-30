@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
 
+import type { Mock } from "vitest";
+
 import { BasicBuilder } from "@lichtblick/test-builders";
 
 import { BufferedTelemetrySink } from "./BufferedTelemetrySink";
@@ -19,10 +21,10 @@ const REALM = "renderer";
 function setup(overrides: Partial<BufferedTelemetrySinkOptions> = {}) {
   let nowMs = BasicBuilder.number({ min: 1_000_000, max: 2_000_000 });
   const timerHandle = { id: BasicBuilder.string() };
-  const setIntervalMock = jest.fn(
+  const setIntervalMock = vi.fn(
     (_handler: () => void, _intervalMs: number): unknown => timerHandle,
   );
-  const clearIntervalMock = jest.fn((_handle: unknown): void => {});
+  const clearIntervalMock = vi.fn((_handle: unknown): void => {});
   const sink = new BufferedTelemetrySink({
     realm: REALM,
     now: () => nowMs,
@@ -484,7 +486,7 @@ describe("BufferedTelemetrySink", () => {
   describe("event", () => {
     it("records the event immediately and notifies onEvent synchronously", () => {
       // Given
-      const onEvent = jest.fn();
+      const onEvent = vi.fn();
       const { sink, now } = setup({ onEvent });
 
       // When
@@ -508,7 +510,7 @@ describe("BufferedTelemetrySink", () => {
 
     it("should keep the event and log only the first failure when onEvent throws", () => {
       // Given
-      const onEvent = jest.fn(() => {
+      const onEvent = vi.fn(() => {
         throw new Error("observer failed");
       });
       const { sink } = setup({ onEvent });
@@ -523,7 +525,7 @@ describe("BufferedTelemetrySink", () => {
         "layout.applied",
       ]);
       expect(console.warn).toHaveBeenCalledTimes(1);
-      (console.warn as jest.Mock).mockClear();
+      (console.warn as Mock).mockClear();
     });
 
     it("omits labels when none are given", () => {
@@ -656,7 +658,7 @@ describe("BufferedTelemetrySink", () => {
 
     it("forwards ingested events to onEvent", () => {
       // Given
-      const onEvent = jest.fn();
+      const onEvent = vi.fn();
       const { sink } = setup({ onEvent });
       const event = TelemetryBuilder.event();
 
@@ -670,7 +672,7 @@ describe("BufferedTelemetrySink", () => {
 
     it("should keep ingesting and forwarding later events when onEvent throws", () => {
       // Given
-      const onEvent = jest.fn(() => {
+      const onEvent = vi.fn(() => {
         throw new Error("observer failed");
       });
       const { sink } = setup({ onEvent });
@@ -683,7 +685,7 @@ describe("BufferedTelemetrySink", () => {
       expect(onEvent).toHaveBeenCalledTimes(2);
       expect(eventsOf(sink.drain().records)).toEqual(events);
       expect(console.warn).toHaveBeenCalledTimes(1);
-      (console.warn as jest.Mock).mockClear();
+      (console.warn as Mock).mockClear();
     });
 
     it("should report foreign drops in the ingestedDroppedRecords self counter, not in drain().dropped", () => {
@@ -763,7 +765,7 @@ describe("BufferedTelemetrySink", () => {
 
     it("should reject ingested records with a disallowed label key like a direct call", () => {
       // Given
-      const onEvent = jest.fn();
+      const onEvent = vi.fn();
       const { sink } = setup({ onEvent });
       const realm = TelemetryBuilder.realm();
       const labels = { topic: "/camera" };
@@ -841,7 +843,7 @@ describe("BufferedTelemetrySink", () => {
 
     it("should keep valid ingested records unchanged and not count rejections", () => {
       // Given
-      const onEvent = jest.fn();
+      const onEvent = vi.fn();
       const { sink } = setup({ onEvent });
       const realm = TelemetryBuilder.realm();
       const sample = TelemetryBuilder.sample({ realm, sequence: 0, labels: { sourceId: "a" } });
@@ -870,7 +872,7 @@ describe("BufferedTelemetrySink", () => {
   describe("label guard", () => {
     it("rejects records with unknown label keys and counts them", () => {
       // Given
-      const onEvent = jest.fn();
+      const onEvent = vi.fn();
       const { sink } = setup({ onEvent });
       const metric = TelemetryBuilder.metric();
       const labels = { topic: "/camera" };
@@ -1034,23 +1036,23 @@ describe("BufferedTelemetrySink", () => {
 
     it("does not leak timers with the default timer functions", () => {
       // Given
-      jest.useFakeTimers();
+      vi.useFakeTimers();
       try {
         const sink = new BufferedTelemetrySink({ realm: REALM, now: () => 0 });
         const metric = TelemetryBuilder.metric();
         sink.gauge(metric, 1, "bytes", "renderer");
         sink.start();
-        jest.advanceTimersByTime(3000);
+        vi.advanceTimersByTime(3000);
 
         // When
         sink.dispose();
 
         // Then
-        expect(jest.getTimerCount()).toBe(0);
+        expect(vi.getTimerCount()).toBe(0);
         // 3 timer publishes + the final publish on dispose
         expect(samplesOf(sink.drain().records, metric)).toHaveLength(4);
       } finally {
-        jest.useRealTimers();
+        vi.useRealTimers();
       }
     });
   });
@@ -1077,7 +1079,7 @@ describe("BufferedTelemetrySink", () => {
 
     it("turns every recording method into a no-op afterwards and is idempotent", () => {
       // Given
-      const onEvent = jest.fn();
+      const onEvent = vi.fn();
       const { sink, setIntervalMock, clearIntervalMock } = setup({ onEvent });
       sink.dispose();
       sink.drain();
@@ -1498,7 +1500,7 @@ describe("BufferedTelemetrySink", () => {
   describe("cleanup", () => {
     it("should leave no pending timers after dispose even when start() was called repeatedly", () => {
       // Given
-      jest.useFakeTimers();
+      vi.useFakeTimers();
       try {
         const sink = new BufferedTelemetrySink({ realm: REALM, now: () => 0 });
         sink.start();
@@ -1510,9 +1512,9 @@ describe("BufferedTelemetrySink", () => {
         sink.start();
 
         // Then
-        expect(jest.getTimerCount()).toBe(0);
+        expect(vi.getTimerCount()).toBe(0);
       } finally {
-        jest.useRealTimers();
+        vi.useRealTimers();
       }
     });
   });

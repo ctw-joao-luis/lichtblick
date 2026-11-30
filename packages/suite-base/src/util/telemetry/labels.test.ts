@@ -57,14 +57,14 @@ describe("buildSeriesKey", () => {
 
   describe("series key cache", () => {
     afterEach(() => {
-      jest.restoreAllMocks();
+      vi.restoreAllMocks();
     });
 
     it("should build the key of a frozen labels object once per metric", () => {
       // Given
       const metric = TelemetryBuilder.metric();
       const labels = Object.freeze({ sourceId: "s", poolId: "p" });
-      const keysSpy = jest.spyOn(Object, "keys");
+      const keysSpy = vi.spyOn(Object, "keys");
 
       // When
       const first = buildSeriesKey(metric, labels);

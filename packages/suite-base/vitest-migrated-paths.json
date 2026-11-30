@@ -1,1 +1,1 @@
-["src/constants", "src/i18n", "src/test"]
+["src/api", "src/constants", "src/context", "src/dataSources", "src/i18n", "src/test", "src/util"]

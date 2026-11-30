@@ -14,6 +14,8 @@
 //   found at http://www.apache.org/licenses/LICENSE-2.0
 //   You may not use this file except in compliance with the License.
 
+import type { Mock } from "vitest";
+
 import delay from "@lichtblick/suite-base/util/delay";
 
 import CachedFilelike from "./CachedFilelike";
@@ -92,7 +94,7 @@ describe("CachedFilelike", () => {
     it("keeps filling the cache in bounded windows when the whole file fits in it", async () => {
       // GIVEN: a cache that holds the whole file and a 50-byte read-ahead window.
       const fileReader = new InMemoryFileReader(new Uint8Array(200));
-      const fetch = jest.spyOn(fileReader, "fetch");
+      const fetch = vi.spyOn(fileReader, "fetch");
       const cachedFileReader = new CachedFilelike({
         fileReader,
         cacheSizeInBytes: 200,
@@ -116,7 +118,7 @@ describe("CachedFilelike", () => {
     it("does not start an idle speculative download while idle read-ahead is paused", async () => {
       // GIVEN: a reader that would normally read ahead after a request resolves.
       const fileReader = new InMemoryFileReader(new Uint8Array(20 * MEBIBYTE));
-      const fetch = jest.spyOn(fileReader, "fetch");
+      const fetch = vi.spyOn(fileReader, "fetch");
       const cachedFileReader = new CachedFilelike({
         fileReader,
         cacheSizeInBytes: 4 * MEBIBYTE,
@@ -136,7 +138,7 @@ describe("CachedFilelike", () => {
 
     it("serves ranges prefetched by open() without fetching", async () => {
       // GIVEN: a reader whose open() already returned the file's tail.
-      const fetch = jest.fn();
+      const fetch = vi.fn();
       const tail = new Uint8Array([7, 8, 9, 10]);
       const fileReader: FileReader = {
         open: async () => ({ size: 100, prefetched: [{ offset: 96, data: tail }] }),
@@ -154,7 +156,7 @@ describe("CachedFilelike", () => {
 
     it("ignores prefetched ranges that fall outside the file", async () => {
       // GIVEN: a prefetched range extending past the reported size.
-      const fetch = jest.fn(
+      const fetch = vi.fn(
         (_offset: number, length: number): FileStream => ({
           on: (
             type: "data" | "error" | "end",
@@ -185,7 +187,7 @@ describe("CachedFilelike", () => {
     it("requests only the exact range when read-ahead is disabled", async () => {
       // GIVEN: a file that fits entirely in the cache.
       const fileReader = new InMemoryFileReader(new Uint8Array(100));
-      const fetch = jest.spyOn(fileReader, "fetch");
+      const fetch = vi.spyOn(fileReader, "fetch");
       const cachedFileReader = new CachedFilelike({
         fileReader,
         cacheSizeInBytes: 100,
@@ -204,7 +206,7 @@ describe("CachedFilelike", () => {
     it("bounds speculative fetch length with readAheadBufferBytes", async () => {
       // GIVEN: a large remote-like file with a small cache budget and a much smaller read-ahead cap.
       const readAheadBufferBytes = 2 * 1024 * 1024;
-      const fetch = jest.fn(
+      const fetch = vi.fn(
         (_offset: number, length: number): FileStream => ({
           on: (
             type: "data" | "error" | "end",
@@ -242,7 +244,7 @@ describe("CachedFilelike", () => {
     it("resolves a later overlapping read instead of hanging when a small read-ahead buffer trails cached bytes", async () => {
       // GIVEN: a file where an earlier 2 MiB speculative fetch is still in flight when a later
       // 4 MiB read arrives, matching the production hang scenario exposed by a 2 MiB buffer.
-      const fetch = jest.fn(
+      const fetch = vi.fn(
         (_offset: number, length: number): FileStream => ({
           on: (
             type: "data" | "error" | "end",
@@ -280,7 +282,10 @@ describe("CachedFilelike", () => {
       // THEN: the second fetch makes forward progress by requesting the missing 2 MiB tail
       // instead of issuing a degenerate 2 MiB-2 MiB range and hanging forever.
       await expect(firstReadPromise).resolves.toEqual(new Uint8Array([0]));
-      await expect(secondReadPromise).resolves.toEqual(new Uint8Array(4 * MEBIBYTE));
+      // Checked without a deep toEqual: element-wise comparison of 4 MiB is slow under Vitest.
+      const secondRead = await secondReadPromise;
+      expect(secondRead.byteLength).toBe(4 * MEBIBYTE);
+      expect(secondRead.every((byte) => byte === 0)).toBe(true);
       expect(fetch.mock.calls.slice(0, 2)).toEqual([
         [0, 2 * MEBIBYTE],
         [2 * MEBIBYTE, 2 * MEBIBYTE],
@@ -288,20 +293,20 @@ describe("CachedFilelike", () => {
     }, 2000);
 
     it("ignores a degenerate zero-width idle connection instead of fetching it", async () => {
-      jest.resetModules();
-      const getNewConnection = jest
+      vi.resetModules();
+      const getNewConnection = vi
         .fn()
         .mockReturnValueOnce({ start: 0, end: 4 })
         .mockReturnValueOnce({ start: 4, end: 4 })
         .mockReturnValue(undefined);
-      jest.doMock("./getNewConnection", () => ({
+      vi.doMock("./getNewConnection", () => ({
         getNewConnection,
       }));
       const { default: MockedCachedFilelike } = await import("./CachedFilelike");
 
       const fileReader = new InMemoryFileReader(new Uint8Array([0, 1, 2, 3]));
-      const fetch = jest.spyOn(fileReader, "fetch");
-      const debug = jest.fn();
+      const fetch = vi.spyOn(fileReader, "fetch");
+      const debug = vi.fn();
       const cachedFileReader = new MockedCachedFilelike({
         fileReader,
         log: { ...log, debug },
@@ -316,8 +321,8 @@ describe("CachedFilelike", () => {
         expect(fetch).toHaveBeenCalledWith(0, 4);
         expect(debug).toHaveBeenCalledWith(expect.stringContaining("Ignoring degenerate"));
       } finally {
-        jest.dontMock("./getNewConnection");
-        jest.resetModules();
+        vi.doUnmock("./getNewConnection");
+        vi.resetModules();
       }
     });
 
@@ -349,7 +354,7 @@ describe("CachedFilelike", () => {
       const fileReader = new InMemoryFileReader(new Uint8Array([0, 1, 2, 3]));
       let interval: any;
       let destroyed: any;
-      jest.spyOn(fileReader, "fetch").mockImplementation(() => {
+      vi.spyOn(fileReader, "fetch").mockImplementation(() => {
         return {
           on: (
             type: "data" | "error" | "end",
@@ -378,7 +383,7 @@ describe("CachedFilelike", () => {
       let dataCallback: ((_: Uint8Array) => void) | undefined;
       let errorCallback: ((_: Error) => void) | undefined;
       let destroyed: any;
-      const mockFetch = jest.spyOn(fileReader, "fetch").mockImplementation(() => {
+      const mockFetch = vi.spyOn(fileReader, "fetch").mockImplementation(() => {
         return {
           on: (
             type: "data" | "error" | "end",
@@ -397,7 +402,7 @@ describe("CachedFilelike", () => {
         };
       });
 
-      const keepReconnectingCallback = jest.fn();
+      const keepReconnectingCallback = vi.fn();
       const cachedFileReader = new CachedFilelike({ fileReader, log, keepReconnectingCallback });
 
       const readerPromise = cachedFileReader.read(1, 2);
@@ -426,7 +431,7 @@ describe("CachedFilelike", () => {
 
     it("rejects instead of hanging when a cached connection ends before the requested range is fully downloaded", async () => {
       // GIVEN: a cached read whose underlying stream ends early twice in a row.
-      const fetch = jest.fn(
+      const fetch = vi.fn(
         (_offset: number, length: number): FileStream => ({
           on: (
             type: "data" | "error" | "end",
@@ -494,7 +499,7 @@ describe("CachedFilelike", () => {
     it("rejects an in-flight pending read request", async () => {
       // GIVEN: a file reader whose fetch never delivers data, so the read stays pending.
       const fileReader = new InMemoryFileReader(new Uint8Array([0, 1, 2, 3]));
-      jest.spyOn(fileReader, "fetch").mockImplementation(() => ({
+      vi.spyOn(fileReader, "fetch").mockImplementation(() => ({
         on: () => {
           // Never emits "data" or "error", leaving the read request pending.
         },
@@ -517,7 +522,7 @@ describe("CachedFilelike", () => {
       // GIVEN: a small cache and a fetch that never delivers data, so an oversized (uncached)
       // read stays pending.
       const fileReader = new InMemoryFileReader(new Uint8Array(100));
-      jest.spyOn(fileReader, "fetch").mockImplementation(() => ({
+      vi.spyOn(fileReader, "fetch").mockImplementation(() => ({
         on: () => {
           // Never emits "data", "end", or "error", leaving the uncached read pending.
         },
@@ -540,9 +545,9 @@ describe("CachedFilelike", () => {
     it("destroys the active connection when two quick stream errors trigger the fatal close path", async () => {
       // GIVEN: a read that reconnects once and then hits the fatal double-error close path.
       const fileReader = new InMemoryFileReader(new Uint8Array([0, 1, 2, 3]));
-      const streams: Array<{ destroy: jest.Mock; error?: (_error: Error) => void }> = [];
-      jest.spyOn(fileReader, "fetch").mockImplementation(() => {
-        const stream = { destroy: jest.fn() };
+      const streams: Array<{ destroy: Mock; error?: (_error: Error) => void }> = [];
+      vi.spyOn(fileReader, "fetch").mockImplementation(() => {
+        const stream = { destroy: vi.fn() };
         streams.push(stream);
         return {
           on: (
@@ -557,7 +562,7 @@ describe("CachedFilelike", () => {
         };
       });
       let now = 1_000;
-      const dateNow = jest.spyOn(Date, "now").mockImplementation(() => now);
+      const dateNow = vi.spyOn(Date, "now").mockImplementation(() => now);
       const cachedFileReader = new CachedFilelike({ fileReader, log });
 
       try {
@@ -585,7 +590,7 @@ describe("CachedFilelike", () => {
       // GIVEN: a read whose retry receives some data and then fails quickly.
       const fileReader = new InMemoryFileReader(new Uint8Array([0, 1, 2, 3]));
       const streams: Array<{ data?: (_: Uint8Array) => void; error?: (_: Error) => void }> = [];
-      const fetch = jest.spyOn(fileReader, "fetch").mockImplementation(() => {
+      const fetch = vi.spyOn(fileReader, "fetch").mockImplementation(() => {
         const stream: { data?: (_: Uint8Array) => void; error?: (_: Error) => void } = {};
         streams.push(stream);
         return {
@@ -604,7 +609,7 @@ describe("CachedFilelike", () => {
         };
       });
       let now = 1_000;
-      const dateNow = jest.spyOn(Date, "now").mockImplementation(() => now);
+      const dateNow = vi.spyOn(Date, "now").mockImplementation(() => now);
       const cachedFileReader = new CachedFilelike({ fileReader, readAheadEnabled: false, log });
 
       try {
@@ -634,9 +639,9 @@ describe("CachedFilelike", () => {
     // A fetch mock whose emitted data is delayed by a configurable amount per call, so tests can
     // control which connections are still in-flight when a later read arrives.
     function makeControllableFetch(delayMs: number) {
-      const streams: { destroy: jest.Mock }[] = [];
-      const fetch = jest.fn((_offset: number, length: number): FileStream => {
-        const destroy = jest.fn();
+      const streams: { destroy: Mock }[] = [];
+      const fetch = vi.fn((_offset: number, length: number): FileStream => {
+        const destroy = vi.fn();
         streams.push({ destroy });
         return {
           on: (
@@ -703,10 +708,10 @@ describe("CachedFilelike", () => {
       // already satisfied their *original* request (which is no longer pending) but are still
       // downloading their read-ahead-extended range, and are therefore free to evict.
       const emitters: Array<(bytes: number) => void> = [];
-      const destroys: jest.Mock[] = [];
-      const fetch = jest.fn((): FileStream => {
+      const destroys: Mock[] = [];
+      const fetch = vi.fn((): FileStream => {
         let dataCallback: ((chunk: Uint8Array) => void) | undefined;
-        const destroy = jest.fn();
+        const destroy = vi.fn();
         destroys.push(destroy);
         emitters.push((bytes: number) => dataCallback?.(new Uint8Array(bytes)));
         return {
@@ -768,10 +773,10 @@ describe("CachedFilelike", () => {
       // above (via a small readAheadBufferBytes extension), but without opting into
       // multi-connection -- reproduces the original single-connection semantics exactly.
       const emitters: Array<(bytes: number) => void> = [];
-      const destroys: jest.Mock[] = [];
-      const fetch = jest.fn((): FileStream => {
+      const destroys: Mock[] = [];
+      const fetch = vi.fn((): FileStream => {
         let dataCallback: ((chunk: Uint8Array) => void) | undefined;
-        const destroy = jest.fn();
+        const destroy = vi.fn();
         destroys.push(destroy);
         emitters.push((bytes: number) => dataCallback?.(new Uint8Array(bytes)));
         return {
@@ -817,7 +822,7 @@ describe("CachedFilelike", () => {
 
     it("uses an updated read-ahead buffer size for connections opened afterwards", async () => {
       // GIVEN: a reader configured with a 2000-byte read-ahead, then lowered to 100 bytes.
-      const fetchMock = jest.fn((): FileStream => ({ on: () => {}, destroy: jest.fn() }));
+      const fetchMock = vi.fn((): FileStream => ({ on: () => {}, destroy: vi.fn() }));
       const fileReader: FileReader = {
         open: async () => ({ size: 20 * MEBIBYTE }),
         fetch: fetchMock,
@@ -842,7 +847,7 @@ describe("CachedFilelike", () => {
     it("retries both connections when they fail at the same time instead of closing", async () => {
       // GIVEN: two concurrent connections whose first attempts fail together, then succeed.
       const errorCallbacks: Array<(_: Error) => void> = [];
-      const fetch = jest.fn((_offset: number, length: number): FileStream => {
+      const fetch = vi.fn((_offset: number, length: number): FileStream => {
         const isFirstAttempt = fetch.mock.calls.length <= 2;
         return {
           on: (
@@ -886,9 +891,9 @@ describe("CachedFilelike", () => {
 
     it("stops evaluating lower-priority reads once every connection serves an earlier read", async () => {
       // GIVEN: one connection that never delivers data, and many disjoint pending reads.
-      const fetch = jest.fn((): FileStream => ({ on: () => {}, destroy: jest.fn() }));
+      const fetch = vi.fn((): FileStream => ({ on: () => {}, destroy: vi.fn() }));
       const fileReader: FileReader = { open: async () => ({ size: 100 * MEBIBYTE }), fetch };
-      const getNewConnectionSpy = jest.spyOn(getNewConnectionModule, "getNewConnection");
+      const getNewConnectionSpy = vi.spyOn(getNewConnectionModule, "getNewConnection");
       const cachedFileReader = new CachedFilelike({
         fileReader,
         cacheSizeInBytes: 4 * MEBIBYTE,
@@ -912,7 +917,7 @@ describe("CachedFilelike", () => {
 
     it("destroys every active connection on close() when more than one is open", async () => {
       // GIVEN: 2 concurrent, never-resolving connections.
-      const fetchMock = jest.fn((): FileStream => ({ on: () => {}, destroy: jest.fn() }));
+      const fetchMock = vi.fn((): FileStream => ({ on: () => {}, destroy: vi.fn() }));
       const fileReader: FileReader = {
         open: async () => ({ size: 20 * MEBIBYTE }),
         fetch: fetchMock,
