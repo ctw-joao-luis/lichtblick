@@ -1,4 +1,4 @@
-/** @jest-environment jsdom */
+/** @vitest-environment jsdom */
 
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
@@ -15,7 +15,7 @@ import { PlayerState } from "@lichtblick/suite-base/players/types";
 
 describe("useTopicPublishFrequencies", () => {
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it("calculates frequences for a static source", () => {
@@ -59,7 +59,7 @@ describe("useTopicPublishFrequencies", () => {
 
   it("updates frequences for a live source", () => {
     // The hook samples Date.now(); identical timestamps would yield a zero time delta.
-    const nowSpy = jest.spyOn(Date, "now").mockReturnValue(1_000);
+    const nowSpy = vi.spyOn(Date, "now").mockReturnValue(1_000);
     let activeData: Partial<PlayerState["activeData"]> = {
       currentTime: { sec: 2, nsec: 0 },
       endTime: { sec: 10, nsec: 0 },

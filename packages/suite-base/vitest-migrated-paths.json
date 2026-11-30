@@ -1,1 +1,19 @@
-["src/api", "src/constants", "src/context", "src/dataSources", "src/i18n", "src/test", "src/util"]
+[
+  "src/App.test.tsx",
+  "src/IdbLayoutStorage.test.ts",
+  "src/PanelAPI",
+  "src/SharedRoot.test.tsx",
+  "src/StudioApp.test.tsx",
+  "src/Workspace.test.tsx",
+  "src/api",
+  "src/constants",
+  "src/context",
+  "src/dataSources",
+  "src/hooks",
+  "src/i18n",
+  "src/providers",
+  "src/services",
+  "src/test",
+  "src/util",
+  "src/utils.test.ts"
+]
