@@ -100,7 +100,7 @@ new Worker(new URL("./MyWorker.worker", import.meta.url));
 ```
 
 - File must be named `*.worker.ts` (webpack recognizes this pattern)
-- `babel-plugin-transform-import-meta` handles the URL resolution
+- `import.meta.url` is resolved natively by webpack (and by Vite in Vitest)
 - Each Worker file is bundled as a separate chunk
 
 ## SharedWorker Pattern
