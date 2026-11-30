@@ -5,11 +5,13 @@
 // License, v2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/
 
+import type { Mock } from "vitest";
+
 import NativeStorageAppConfiguration from "./NativeStorageAppConfiguration";
 import { Storage } from "../../common/types";
 
 type MockStorage = {
-  [K in keyof Storage]: jest.Mock<ReturnType<Storage[K]>, Parameters<Storage[K]>>;
+  [K in keyof Storage]: Mock<(...args: Parameters<Storage[K]>) => ReturnType<Storage[K]>>;
 };
 
 function makeMockContext(): Storage & MockStorage {
@@ -18,19 +20,19 @@ function makeMockContext(): Storage & MockStorage {
   }
 
   return {
-    list: jest.fn().mockImplementation(() => {
+    list: vi.fn().mockImplementation(() => {
       raise("list");
     }),
-    all: jest.fn().mockImplementation(() => {
+    all: vi.fn().mockImplementation(() => {
       raise("all");
     }),
-    get: jest.fn().mockImplementation(() => {
+    get: vi.fn().mockImplementation(() => {
       raise("get");
     }),
-    put: jest.fn().mockImplementation(() => {
+    put: vi.fn().mockImplementation(() => {
       raise("put");
     }),
-    delete: jest.fn().mockImplementation(() => {
+    delete: vi.fn().mockImplementation(() => {
       raise("delete");
     }),
   };
@@ -97,7 +99,7 @@ describe("NativeStorageAppConfiguration", () => {
 
     // each set calls storage.get() before adding its value
     // Note: this test doesn't really force the calls to be interleaved -
-    // Jest provides no way to assert that a promise is blocked and will not resolve
+    // Vitest provides no way to assert that a promise is blocked and will not resolve
     await Promise.all([config.set("abc", 234), config.set("xyz", true)]);
 
     expect(config.get("abc")).toEqual(234);
@@ -122,7 +124,7 @@ describe("NativeStorageAppConfiguration", () => {
 
     const config = await NativeStorageAppConfiguration.Initialize(ctx);
 
-    const listener = jest.fn();
+    const listener = vi.fn();
     config.addChangeListener("abc", listener);
 
     expect(config.get("abc")).toEqual(123);
@@ -150,8 +152,8 @@ describe("NativeStorageAppConfiguration", () => {
 
     const config = await NativeStorageAppConfiguration.Initialize(ctx);
 
-    const listener1 = jest.fn();
-    const listener2 = jest.fn();
+    const listener1 = vi.fn();
+    const listener2 = vi.fn();
     listener1.mockImplementation(() => {
       config.removeChangeListener("abc", listener1);
       config.addChangeListener("abc", listener2);

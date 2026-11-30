@@ -7,7 +7,17 @@ import { defineConfig } from "vitest/config";
 // have a jest.config.json, otherwise its tests would run under both runners.
 export default defineConfig({
   test: {
-    projects: ["packages/den"],
+    // Run hooks in declaration order like Jest. With the default "stack" order, @testing-library's
+    // auto-cleanup (registered on import) would unmount before the setup files' console guards run.
+    sequence: { hooks: "list" },
+    projects: [
+      "packages/den",
+      "packages/eslint-plugin-suite",
+      "packages/hooks",
+      "packages/mcap-support",
+      "packages/message-path",
+      "packages/suite-desktop",
+    ],
     coverage: {
       provider: "v8",
       reporter: ["text", "lcov"],

@@ -2111,6 +2111,9 @@ describe("Renderer.handleAllFramesMessages behavior", () => {
     const reprocessedBatch = addMessageEventBatchMock.mock.calls[0]?.[0];
     expect(reprocessedBatch).toHaveLength(numMessagesBeforeTime - 1);
   });
+  // Jest-only `it.failing` is not recognized by the Vitest lint rules; removed once this file
+  // runs on Vitest.
+  /* eslint-disable vitest/no-standalone-expect */
   it.failing("(does not) reset the cursor if number of messages added **and** removed before cursor are equal in a single update", () => {
     // Given: A renderer with messages starting at index 2
     const renderer = new Renderer(rendererArgs);
@@ -2135,6 +2138,7 @@ describe("Renderer.handleAllFramesMessages behavior", () => {
     expect(newMessagesHandled).toBeTruthy();
     expect(addMessageEventBatchMock).toHaveBeenCalledTimes(1);
   });
+  /* eslint-enable vitest/no-standalone-expect */
 });
 
 describe("Renderer backward seek behavior", () => {
