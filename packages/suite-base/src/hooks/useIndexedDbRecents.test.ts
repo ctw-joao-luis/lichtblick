@@ -1,4 +1,4 @@
-/** @jest-environment jsdom */
+/** @vitest-environment jsdom */
 
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
@@ -6,7 +6,7 @@
 // License, v2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/
 
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 
 import useIndexedDbRecents from "@lichtblick/suite-base/hooks/useIndexedDbRecents";
 
@@ -34,8 +34,9 @@ describe("useIndexedDbRecents", () => {
         });
       });
 
-      await act(async () => {
-        await Promise.resolve();
+      // Saving waits for the initial load; fake-indexeddb completes it on a macrotask.
+      await waitFor(() => {
+        expect(result.current.recents).toHaveLength(1);
       });
 
       unmount();
@@ -46,21 +47,20 @@ describe("useIndexedDbRecents", () => {
       const { result, unmount } = renderHook(() => useIndexedDbRecents());
       expect(result.current.recents).toEqual([]);
 
-      await act(async () => {
-        await Promise.resolve();
-      });
-
-      expect(result.current.recents).toEqual([
-        {
-          id: expect.any(String),
-          sourceId: "foo",
-          title: "my-title",
-          type: "connection",
-          extra: {
-            foo: "bar",
+      // fake-indexeddb completes requests on a macrotask, so wait for the load to land.
+      await waitFor(() => {
+        expect(result.current.recents).toEqual([
+          {
+            id: expect.any(String),
+            sourceId: "foo",
+            title: "my-title",
+            type: "connection",
+            extra: {
+              foo: "bar",
+            },
           },
-        },
-      ]);
+        ]);
+      });
 
       unmount();
     }
