@@ -1,10 +1,11 @@
-/** @jest-environment jsdom */
+/** @vitest-environment jsdom */
 
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
 
 import { render } from "@testing-library/react";
 import { act } from "react";
+import type { MockInstance } from "vitest";
 
 import {
   Immutable,
@@ -97,10 +98,10 @@ async function flush(): Promise<void> {
 }
 
 describe("PanelExtensionAdapter telemetry", () => {
-  let mockRAF: jest.SpyInstance;
+  let mockRAF: MockInstance;
 
   beforeEach(() => {
-    mockRAF = jest.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+    mockRAF = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
       queueMicrotask(() => {
         cb(performance.now());
       });
@@ -210,7 +211,7 @@ describe("PanelExtensionAdapter telemetry", () => {
     setTelemetrySink(telemetry);
     const frame = { "/x": [buildMessage(10)] };
     let panelContext: PanelExtensionContext | undefined;
-    const onRender = jest.fn();
+    const onRender = vi.fn();
     const initPanel = (context: PanelExtensionContext) => {
       panelContext = context;
       context.watch("currentFrame");
@@ -249,7 +250,7 @@ describe("PanelExtensionAdapter telemetry", () => {
     const initPanel = (context: PanelExtensionContext) => {
       context.watch("currentFrame");
       context.subscribe([{ topic: "/x" }]);
-      context.onRender = jest.fn();
+      context.onRender = vi.fn();
     };
     const handle = render(
       <Wrapper
@@ -302,7 +303,7 @@ describe("PanelExtensionAdapter telemetry", () => {
     setTelemetrySink(telemetry);
     let panelContext: PanelExtensionContext | undefined;
     let pendingDone: (() => void) | undefined;
-    const onRender = jest.fn((_renderState: Immutable<RenderState>, done: () => void) => {
+    const onRender = vi.fn((_renderState: Immutable<RenderState>, done: () => void) => {
       pendingDone = done;
     });
     const initPanel = (context: PanelExtensionContext) => {
@@ -372,7 +373,7 @@ describe("PanelExtensionAdapter telemetry", () => {
     const initPanel = (context: PanelExtensionContext) => {
       context.watch("currentFrame");
       context.subscribe([{ topic: "/x" }]);
-      context.onRender = jest.fn();
+      context.onRender = vi.fn();
     };
     const handle = render(
       <Wrapper
@@ -418,7 +419,7 @@ describe("PanelExtensionAdapter telemetry", () => {
     expect(staleDone).toBeDefined();
 
     // GIVEN - the adapter re-initialises with a new panel that completes its renders
-    const onRender = jest.fn((_renderState: Immutable<RenderState>, done: () => void) => {
+    const onRender = vi.fn((_renderState: Immutable<RenderState>, done: () => void) => {
       done();
     });
     const initSecondPanel = (context: PanelExtensionContext) => {
@@ -453,7 +454,7 @@ describe("PanelExtensionAdapter telemetry", () => {
     setTelemetrySink(telemetry);
     const frame = { "/x": [buildMessage(10), buildMessage(32)] };
     let panelContext: PanelExtensionContext | undefined;
-    const onRender = jest.fn((_renderState: Immutable<RenderState>, done: () => void) => {
+    const onRender = vi.fn((_renderState: Immutable<RenderState>, done: () => void) => {
       done();
     });
     const initPanel = (context: PanelExtensionContext) => {
@@ -486,7 +487,7 @@ describe("PanelExtensionAdapter telemetry", () => {
     const telemetry = TelemetryBuilder.mockTelemetry();
     setTelemetrySink(telemetry);
     let panelContext: PanelExtensionContext | undefined;
-    const onRender = jest.fn((_renderState: Immutable<RenderState>, done: () => void) => {
+    const onRender = vi.fn((_renderState: Immutable<RenderState>, done: () => void) => {
       done();
     });
     const initPanel = (context: PanelExtensionContext) => {
@@ -538,7 +539,7 @@ describe("PanelExtensionAdapter telemetry", () => {
     const telemetry = TelemetryBuilder.mockTelemetry({ enabled: false });
     setTelemetrySink(telemetry);
     let panelContext: PanelExtensionContext | undefined;
-    const onRender = jest.fn();
+    const onRender = vi.fn();
     const initPanel = (context: PanelExtensionContext) => {
       panelContext = context;
       context.watch("currentTime");
@@ -567,7 +568,7 @@ describe("PanelExtensionAdapter telemetry", () => {
     const telemetry = TelemetryBuilder.mockTelemetry();
     setTelemetrySink(telemetry);
     const frame = { "/x": [buildMessage(10)] };
-    const onRender = jest.fn((_renderState: Immutable<RenderState>, done: () => void) => {
+    const onRender = vi.fn((_renderState: Immutable<RenderState>, done: () => void) => {
       done();
     });
     const initPanel = (context: PanelExtensionContext) => {
@@ -610,7 +611,7 @@ describe("PanelExtensionAdapter telemetry", () => {
     const telemetry = TelemetryBuilder.mockTelemetry({ enabled: false });
     setTelemetrySink(telemetry);
     const frame = { "/x": [buildMessage(10)] };
-    const onRender = jest.fn((_renderState: Immutable<RenderState>, done: () => void) => {
+    const onRender = vi.fn((_renderState: Immutable<RenderState>, done: () => void) => {
       done();
     });
     const initPanel = (context: PanelExtensionContext) => {

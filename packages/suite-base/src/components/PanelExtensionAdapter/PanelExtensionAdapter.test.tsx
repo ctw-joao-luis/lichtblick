@@ -1,4 +1,4 @@
-/** @jest-environment jsdom */
+/** @vitest-environment jsdom */
 
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
@@ -102,14 +102,14 @@ describe("PanelExtensionAdapter", () => {
   });
 
   it("sets didSeek=true when seeking", async () => {
-    const mockRAF = jest
+    const mockRAF = vi
       .spyOn(window, "requestAnimationFrame")
       // eslint-disable-next-line @typescript-eslint/no-confusing-void-expression
       .mockImplementation((cb) => queueMicrotask(() => cb(performance.now())) as any);
 
     const renderStates: Immutable<RenderState>[] = [];
 
-    const initPanel = jest.fn((context: PanelExtensionContext) => {
+    const initPanel = vi.fn((context: PanelExtensionContext) => {
       context.watch("currentFrame");
       context.watch("didSeek");
       context.subscribe([{ topic: "x", preload: false }]);
@@ -428,74 +428,76 @@ describe("PanelExtensionAdapter", () => {
     await sig;
   });
 
-  it("should unadvertise when unmounting", (done) => {
-    expect.assertions(5);
-    let count = 0;
+  it("should unadvertise when unmounting", async () => {
+    await new Promise<void>((done) => {
+      expect.assertions(5);
+      let count = 0;
 
-    const initPanel = (context: PanelExtensionContext) => {
-      expect(context).toBeDefined();
-      context.advertise?.("/some/topic", "some_datatype");
-    };
+      const initPanel = (context: PanelExtensionContext) => {
+        expect(context).toBeDefined();
+        context.advertise?.("/some/topic", "some_datatype");
+      };
 
-    const fixture: Fixture = {
-      capabilities: [PLAYER_CAPABILITIES.advertise],
-      topics: [],
-      datatypes: new Map(),
-      frame: {},
-      layout: "UnknownPanel!4co6n9d",
-      setPublishers: (id, advertisements) => {
-        expect(id).toBeDefined();
-        ++count;
+      const fixture: Fixture = {
+        capabilities: [PLAYER_CAPABILITIES.advertise],
+        topics: [],
+        datatypes: new Map(),
+        frame: {},
+        layout: "UnknownPanel!4co6n9d",
+        setPublishers: (id, advertisements) => {
+          expect(id).toBeDefined();
+          ++count;
 
-        if (count === 1) {
-          // eslint-disable-next-line vitest/no-conditional-expect
-          expect(advertisements).toEqual(
+          if (count === 1) {
             // eslint-disable-next-line vitest/no-conditional-expect
-            expect.arrayContaining<AdvertiseOptions>([
-              {
-                topic: "/some/topic",
-                schemaName: "some_datatype",
-                options: undefined,
-              },
-            ]),
-          );
-        } else if (count === 2) {
-          // eslint-disable-next-line vitest/no-conditional-expect
-          expect(advertisements).toEqual(expect.arrayContaining([]));
-          done();
-        }
-      },
-    };
+            expect(advertisements).toEqual(
+              // eslint-disable-next-line vitest/no-conditional-expect
+              expect.arrayContaining<AdvertiseOptions>([
+                {
+                  topic: "/some/topic",
+                  schemaName: "some_datatype",
+                  options: undefined,
+                },
+              ]),
+            );
+          } else if (count === 2) {
+            // eslint-disable-next-line vitest/no-conditional-expect
+            expect(advertisements).toEqual(expect.arrayContaining([]));
+            done();
+          }
+        },
+      };
 
-    const config = {};
-    const saveConfig = () => {};
+      const config = {};
+      const saveConfig = () => {};
 
-    const Wrapper = ({ mounted = true }: { mounted?: boolean }) => {
-      return (
-        <ThemeProvider isDark>
-          <MockPanelContextProvider>
-            <PanelSetup fixture={fixture}>
-              {mounted && (
-                <PanelExtensionAdapter
-                  config={config}
-                  saveConfig={saveConfig}
-                  initPanel={initPanel}
-                />
-              )}
-            </PanelSetup>
-          </MockPanelContextProvider>
-        </ThemeProvider>
-      );
-    };
+      const Wrapper = ({ mounted = true }: { mounted?: boolean }) => {
+        return (
+          <ThemeProvider isDark>
+            <MockPanelContextProvider>
+              <PanelSetup fixture={fixture}>
+                {mounted && (
+                  <PanelExtensionAdapter
+                    config={config}
+                    saveConfig={saveConfig}
+                    initPanel={initPanel}
+                  />
+                )}
+              </PanelSetup>
+            </MockPanelContextProvider>
+          </ThemeProvider>
+        );
+      };
 
-    const handle = render(<Wrapper mounted />);
-    handle.rerender(<Wrapper mounted={false} />);
+      const handle = render(<Wrapper mounted />);
+      handle.rerender(<Wrapper mounted={false} />);
+    });
   });
 
   it("supports adding new panels to the layout", async () => {
     expect.assertions(3);
 
-    const openSiblingPanel = jest.fn();
+    const openSiblingPanel = vi.fn();
     const config = {};
     const saveConfig = () => {};
 
@@ -782,7 +784,7 @@ describe("PanelExtensionAdapter", () => {
   });
 
   it("should get and set variables", async () => {
-    const mockRAF = jest
+    const mockRAF = vi
       .spyOn(window, "requestAnimationFrame")
       // eslint-disable-next-line @typescript-eslint/no-confusing-void-expression
       .mockImplementation((cb) => queueMicrotask(() => cb(performance.now())) as any);
@@ -790,7 +792,7 @@ describe("PanelExtensionAdapter", () => {
     let sequence = 0;
     const renderStates: Immutable<RenderState>[] = [];
 
-    const initPanel = jest.fn((context: PanelExtensionContext) => {
+    const initPanel = vi.fn((context: PanelExtensionContext) => {
       context.watch("variables");
       context.onRender = (renderState, done) => {
         renderStates.push({ ...renderState });
@@ -859,7 +861,7 @@ describe("PanelExtensionAdapter", () => {
   it("should call pause frame with new frame and resume after rendering", async () => {
     const renderStates: Immutable<RenderState>[] = [];
 
-    const initPanel = jest.fn((context: PanelExtensionContext) => {
+    const initPanel = vi.fn((context: PanelExtensionContext) => {
       context.watch("currentTime");
       context.onRender = (renderState, done) => {
         renderStates.push({ ...renderState });
@@ -898,7 +900,7 @@ describe("PanelExtensionAdapter", () => {
     };
 
     // Setup the request animation frame to take some time
-    const mockRAF = jest
+    const mockRAF = vi
       .spyOn(window, "requestAnimationFrame")
       // eslint-disable-next-line @typescript-eslint/no-confusing-void-expression
       .mockImplementation((cb) => queueMicrotask(() => cb(performance.now())) as any);
@@ -922,7 +924,7 @@ describe("PanelExtensionAdapter", () => {
 
   it("ignores subscriptions after panel unmount", async () => {
     const sig = signal();
-    const initPanel = jest.fn((context: PanelExtensionContext) => {
+    const initPanel = vi.fn((context: PanelExtensionContext) => {
       context.watch("currentFrame");
       context.subscribe([{ topic: "x", preload: true }]);
       setTimeout(() => {
@@ -934,7 +936,7 @@ describe("PanelExtensionAdapter", () => {
     const config = {};
     const saveConfig = () => {};
 
-    const mockSetSubscriptions = jest.fn();
+    const mockSetSubscriptions = vi.fn();
 
     const { unmount } = render(
       <ThemeProvider isDark>
@@ -1076,13 +1078,13 @@ describe("PanelExtensionAdapter", () => {
   describe("extensionSettingsActionHandler - reorder-node branch", () => {
     it("should return early for reorder-node actions without saving config", async () => {
       // Given: A mock updatePanelSettingsTree to capture the wrapped actionHandler
-      const updatePanelSettingsTreeMock = jest.fn();
-      jest
-        .spyOn(PanelStateContextProvider, "usePanelSettingsTreeUpdate")
-        .mockReturnValue(updatePanelSettingsTreeMock);
+      const updatePanelSettingsTreeMock = vi.fn();
+      vi.spyOn(PanelStateContextProvider, "usePanelSettingsTreeUpdate").mockReturnValue(
+        updatePanelSettingsTreeMock,
+      );
 
-      const saveConfig = jest.fn();
-      const settingsActionHandler = jest.fn();
+      const saveConfig = vi.fn();
+      const settingsActionHandler = vi.fn();
 
       const initPanel = (context: PanelExtensionContext) => {
         context.updatePanelSettingsEditor({
@@ -1442,8 +1444,8 @@ describe("PanelExtensionAdapter", () => {
 
   describe("unstable_setAlert", () => {
     function makeAlertsStore() {
-      const setAlert = jest.fn();
-      const clearAlert = jest.fn();
+      const setAlert = vi.fn();
+      const clearAlert = vi.fn();
       const store = createStore<AlertsContextStore>(() => ({
         alerts: [],
         dismissedPlayerAlertKeys: new Set(),
@@ -1451,10 +1453,10 @@ describe("PanelExtensionAdapter", () => {
         actions: {
           setAlert,
           clearSessionAlert: clearAlert,
-          clearAlerts: jest.fn(),
-          dismissSessionAlert: jest.fn(),
-          dismissPlayerAlert: jest.fn(),
-          dismissPlayerAlerts: jest.fn(),
+          clearAlerts: vi.fn(),
+          dismissSessionAlert: vi.fn(),
+          dismissPlayerAlert: vi.fn(),
+          dismissPlayerAlerts: vi.fn(),
         },
       }));
       return { store, setAlert, clearAlert };

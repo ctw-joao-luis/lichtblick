@@ -1,10 +1,11 @@
-/** @jest-environment jsdom */
+/** @vitest-environment jsdom */
 
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
 
 import { act, renderHook } from "@testing-library/react";
 import { ReactNode } from "react";
+import type { Mock } from "vitest";
 
 import { Immutable, MessageEvent } from "@lichtblick/suite";
 import { useMessagePipelineGetter } from "@lichtblick/suite-base/components/MessagePipeline";
@@ -20,21 +21,21 @@ import { createMessageRangeIterator } from "./messageRangeIterator";
 import { CreateMessageRangeIteratorParams } from "./types";
 import { useSubscribeMessageRange } from "./useSubscribeMessageRange";
 
-jest.mock("@lichtblick/suite-base/components/MessagePipeline", () => ({
-  useMessagePipelineGetter: jest.fn(),
+vi.mock("@lichtblick/suite-base/components/MessagePipeline", () => ({
+  useMessagePipelineGetter: vi.fn(),
 }));
 
-jest.mock("@lichtblick/suite-base/context/ExtensionCatalogContext", () => ({
-  useExtensionCatalog: jest.fn(),
+vi.mock("@lichtblick/suite-base/context/ExtensionCatalogContext", () => ({
+  useExtensionCatalog: vi.fn(),
 }));
 
-jest.mock("./messageRangeIterator", () => ({
-  createMessageRangeIterator: jest.fn(),
+vi.mock("./messageRangeIterator", () => ({
+  createMessageRangeIterator: vi.fn(),
 }));
 
-const mockUseMessagePipelineGetter = useMessagePipelineGetter as jest.Mock;
-const mockUseExtensionCatalog = useExtensionCatalog as jest.Mock;
-const mockCreateMessageRangeIterator = createMessageRangeIterator as jest.Mock;
+const mockUseMessagePipelineGetter = useMessagePipelineGetter as Mock;
+const mockUseExtensionCatalog = useExtensionCatalog as Mock;
+const mockCreateMessageRangeIterator = createMessageRangeIterator as Mock;
 
 const LAYOUT_PANEL_ID = "StateTransitions!2ab7";
 const PANEL_TYPE = "StateTransitions";
@@ -94,16 +95,16 @@ function PanelWrapper({ children }: { children: ReactNode }): React.JSX.Element 
 /** Makes createMessageRangeIterator return an iterable over `batches` wired to the given onBatch. */
 function setupPipeline(
   batches: MessageEvent[][],
-  cancel: () => void = jest.fn(),
-): { getSource: () => ReturnType<typeof createSourceIterable>; getBatchIterator: jest.Mock } {
+  cancel: () => void = vi.fn(),
+): { getSource: () => ReturnType<typeof createSourceIterable>; getBatchIterator: Mock } {
   let source: ReturnType<typeof createSourceIterable> | undefined;
   mockCreateMessageRangeIterator.mockImplementation((params: CreateMessageRangeIteratorParams) => {
     source = createSourceIterable(batches, params.onBatch);
     return { iterable: source.iterable, cancel };
   });
-  const getBatchIterator = jest.fn().mockReturnValue({ [Symbol.asyncIterator]: jest.fn() });
+  const getBatchIterator = vi.fn().mockReturnValue({ [Symbol.asyncIterator]: vi.fn() });
   mockUseMessagePipelineGetter.mockReturnValue(
-    jest.fn().mockReturnValue({
+    vi.fn().mockReturnValue({
       sortedTopics: [],
       playerState: { playerId: "player-1" },
       getBatchIterator,
@@ -129,7 +130,7 @@ function lastOnBatch(): OnBatch {
 
 describe("useSubscribeMessageRange telemetry", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockUseExtensionCatalog.mockReturnValue([]);
   });
 
@@ -145,7 +146,7 @@ describe("useSubscribeMessageRange telemetry", () => {
     const pipeline = setupPipeline(batches);
     const received: Immutable<MessageEvent[]>[] = [];
     let handedIterable: RangeIterable | undefined;
-    const onNewRangeIterator = jest.fn(async (iterable: RangeIterable) => {
+    const onNewRangeIterator = vi.fn(async (iterable: RangeIterable) => {
       handedIterable = iterable;
       for await (const batch of iterable) {
         received.push(batch);
@@ -187,7 +188,7 @@ describe("useSubscribeMessageRange telemetry", () => {
     const start = { sec: 1, nsec: 0 };
     const end = { sec: 2, nsec: 0 };
     const received: Immutable<MessageEvent[]>[] = [];
-    const onNewRangeIterator = jest.fn(async (iterable: RangeIterable) => {
+    const onNewRangeIterator = vi.fn(async (iterable: RangeIterable) => {
       for await (const batch of iterable) {
         received.push(batch);
       }
@@ -222,7 +223,7 @@ describe("useSubscribeMessageRange telemetry", () => {
     setTelemetrySink(telemetry);
     const pipeline = setupPipeline([[buildMessage(1)], [buildMessage(2)]]);
     const received: Immutable<MessageEvent[]>[] = [];
-    const onNewRangeIterator = jest.fn(async (iterable: RangeIterable) => {
+    const onNewRangeIterator = vi.fn(async (iterable: RangeIterable) => {
       for await (const batch of iterable) {
         received.push(batch);
         break;
@@ -249,9 +250,9 @@ describe("useSubscribeMessageRange telemetry", () => {
     // GIVEN - a disabled sink inside a panel context
     const telemetry = TelemetryBuilder.mockTelemetry({ enabled: false });
     setTelemetrySink(telemetry);
-    const mockCancel = jest.fn();
+    const mockCancel = vi.fn();
     const pipeline = setupPipeline([[buildMessage(10)]], mockCancel);
-    const onNewRangeIterator = jest.fn().mockResolvedValue(undefined);
+    const onNewRangeIterator = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() => useSubscribeMessageRange(), { wrapper: PanelWrapper });
     let cancel!: () => void;
 
@@ -273,7 +274,7 @@ describe("useSubscribeMessageRange telemetry", () => {
     const telemetry = TelemetryBuilder.mockTelemetry();
     setTelemetrySink(telemetry);
     setupPipeline([[buildMessage(10)]]);
-    const onNewRangeIterator = jest.fn().mockResolvedValue(undefined);
+    const onNewRangeIterator = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() => useSubscribeMessageRange(), {
       wrapper: ({ children }: { children: ReactNode }) => (
         <MockPanelContextProvider id={FALLBACK_PANEL_ID} type={PANEL_TYPE} title="Visible title">
@@ -298,7 +299,7 @@ describe("useSubscribeMessageRange telemetry", () => {
     setTelemetrySink(telemetry);
     const pipeline = setupPipeline([[buildMessage(10)]]);
     const received: Immutable<MessageEvent[]>[] = [];
-    const onNewRangeIterator = jest.fn(async (iterable: RangeIterable) => {
+    const onNewRangeIterator = vi.fn(async (iterable: RangeIterable) => {
       for await (const batch of iterable) {
         received.push(batch);
       }

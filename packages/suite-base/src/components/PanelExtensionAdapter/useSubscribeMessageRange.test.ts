@@ -1,9 +1,10 @@
-/** @jest-environment jsdom */
+/** @vitest-environment jsdom */
 
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
 
 import { renderHook, act } from "@testing-library/react";
+import type { Mock } from "vitest";
 
 import { MessageEvent, Time } from "@lichtblick/suite";
 import { useMessagePipelineGetter } from "@lichtblick/suite-base/components/MessagePipeline";
@@ -13,38 +14,38 @@ import { BasicBuilder } from "@lichtblick/test-builders";
 import { createMessageRangeIterator } from "./messageRangeIterator";
 import { useSubscribeMessageRange } from "./useSubscribeMessageRange";
 
-jest.mock("@lichtblick/suite-base/components/MessagePipeline", () => ({
-  useMessagePipelineGetter: jest.fn(),
+vi.mock("@lichtblick/suite-base/components/MessagePipeline", () => ({
+  useMessagePipelineGetter: vi.fn(),
 }));
 
-jest.mock("@lichtblick/suite-base/context/ExtensionCatalogContext", () => ({
-  useExtensionCatalog: jest.fn(),
+vi.mock("@lichtblick/suite-base/context/ExtensionCatalogContext", () => ({
+  useExtensionCatalog: vi.fn(),
 }));
 
-jest.mock("./messageRangeIterator", () => ({
-  createMessageRangeIterator: jest.fn(),
+vi.mock("./messageRangeIterator", () => ({
+  createMessageRangeIterator: vi.fn(),
 }));
 
-const mockUseMessagePipelineGetter = useMessagePipelineGetter as jest.Mock;
-const mockUseExtensionCatalog = useExtensionCatalog as jest.Mock;
-const mockCreateMessageRangeIterator = createMessageRangeIterator as jest.Mock;
+const mockUseMessagePipelineGetter = useMessagePipelineGetter as Mock;
+const mockUseExtensionCatalog = useExtensionCatalog as Mock;
+const mockCreateMessageRangeIterator = createMessageRangeIterator as Mock;
 
 describe("useSubscribeMessageRange", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockUseExtensionCatalog.mockReturnValue([]);
   });
 
   it("does not call onNewRangeIterator when batch iterator is unavailable", () => {
     // Given
     mockUseMessagePipelineGetter.mockReturnValue(
-      jest.fn().mockReturnValue({
+      vi.fn().mockReturnValue({
         sortedTopics: [],
         playerState: { playerId: "player-1" },
-        getBatchIterator: jest.fn().mockReturnValue(undefined),
+        getBatchIterator: vi.fn().mockReturnValue(undefined),
       }),
     );
-    const onNewRangeIterator = jest.fn().mockResolvedValue(undefined);
+    const onNewRangeIterator = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() => useSubscribeMessageRange());
 
     // When
@@ -59,13 +60,13 @@ describe("useSubscribeMessageRange", () => {
   it("returns a callable cancel function when batch iterator is unavailable", () => {
     // Given
     mockUseMessagePipelineGetter.mockReturnValue(
-      jest.fn().mockReturnValue({
+      vi.fn().mockReturnValue({
         sortedTopics: [],
         playerState: { playerId: "player-1" },
-        getBatchIterator: jest.fn().mockReturnValue(undefined),
+        getBatchIterator: vi.fn().mockReturnValue(undefined),
       }),
     );
-    const onNewRangeIterator = jest.fn().mockResolvedValue(async () => {});
+    const onNewRangeIterator = vi.fn().mockResolvedValue(async () => {});
     const { result } = renderHook(() => useSubscribeMessageRange());
     let cancel!: () => void;
 
@@ -83,15 +84,15 @@ describe("useSubscribeMessageRange", () => {
   it("calls onNewRangeIterator with the iterable when batch iterator is available", () => {
     // Given
     const topic = BasicBuilder.string();
-    const mockIterable: AsyncIterable<MessageEvent[]> = { [Symbol.asyncIterator]: jest.fn() };
-    const mockCancel = jest.fn();
+    const mockIterable: AsyncIterable<MessageEvent[]> = { [Symbol.asyncIterator]: vi.fn() };
+    const mockCancel = vi.fn();
     let cancel!: () => void;
-    const mockBatchIterator = { [Symbol.asyncIterator]: jest.fn() };
-    const onNewRangeIterator = jest.fn().mockResolvedValue(async () => {});
+    const mockBatchIterator = { [Symbol.asyncIterator]: vi.fn() };
+    const onNewRangeIterator = vi.fn().mockResolvedValue(async () => {});
     mockCreateMessageRangeIterator.mockReturnValue({ iterable: mockIterable, cancel: mockCancel });
-    const mockGetBatchIterator = jest.fn().mockReturnValue(mockBatchIterator);
+    const mockGetBatchIterator = vi.fn().mockReturnValue(mockBatchIterator);
     mockUseMessagePipelineGetter.mockReturnValue(
-      jest.fn().mockReturnValue({
+      vi.fn().mockReturnValue({
         sortedTopics: [],
         playerState: { playerId: "player-1" },
         getBatchIterator: mockGetBatchIterator,
@@ -134,18 +135,18 @@ describe("useSubscribeMessageRange", () => {
     // Given
     const topic = BasicBuilder.string();
     mockCreateMessageRangeIterator.mockReturnValue({
-      iterable: { [Symbol.asyncIterator]: jest.fn() },
-      cancel: jest.fn(),
+      iterable: { [Symbol.asyncIterator]: vi.fn() },
+      cancel: vi.fn(),
     });
-    const mockGetBatchIterator = jest.fn().mockReturnValue({ [Symbol.asyncIterator]: jest.fn() });
+    const mockGetBatchIterator = vi.fn().mockReturnValue({ [Symbol.asyncIterator]: vi.fn() });
     mockUseMessagePipelineGetter.mockReturnValue(
-      jest.fn().mockReturnValue({
+      vi.fn().mockReturnValue({
         sortedTopics: [],
         playerState: { playerId: "player-1" },
         getBatchIterator: mockGetBatchIterator,
       }),
     );
-    const onNewRangeIterator = jest.fn().mockResolvedValue(undefined);
+    const onNewRangeIterator = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() => useSubscribeMessageRange());
 
     // When
@@ -163,16 +164,16 @@ describe("useSubscribeMessageRange", () => {
 
   it("delivers an empty iterable without reading the data source when start is after end", async () => {
     // Given
-    const mockGetBatchIterator = jest.fn();
+    const mockGetBatchIterator = vi.fn();
     mockUseMessagePipelineGetter.mockReturnValue(
-      jest.fn().mockReturnValue({
+      vi.fn().mockReturnValue({
         sortedTopics: [],
         playerState: { playerId: "player-1" },
         getBatchIterator: mockGetBatchIterator,
       }),
     );
     const batches: unknown[] = [];
-    const onNewRangeIterator = jest.fn(async (iterable: AsyncIterable<unknown>) => {
+    const onNewRangeIterator = vi.fn(async (iterable: AsyncIterable<unknown>) => {
       for await (const batch of iterable) {
         batches.push(batch);
       }
@@ -198,18 +199,18 @@ describe("useSubscribeMessageRange", () => {
   });
   describe("stale generations", () => {
     function setup(playerIds: string[]) {
-      const cancels: jest.Mock[] = [];
+      const cancels: Mock[] = [];
       mockCreateMessageRangeIterator.mockImplementation(() => {
-        const cancel = jest.fn();
+        const cancel = vi.fn();
         cancels.push(cancel);
-        return { iterable: { [Symbol.asyncIterator]: jest.fn() }, cancel };
+        return { iterable: { [Symbol.asyncIterator]: vi.fn() }, cancel };
       });
-      const getContext = jest.fn();
+      const getContext = vi.fn();
       for (const playerId of playerIds) {
         getContext.mockReturnValueOnce({
           sortedTopics: [],
           playerState: { playerId },
-          getBatchIterator: jest.fn().mockReturnValue({ [Symbol.asyncIterator]: jest.fn() }),
+          getBatchIterator: vi.fn().mockReturnValue({ [Symbol.asyncIterator]: vi.fn() }),
         });
       }
       mockUseMessagePipelineGetter.mockReturnValue(getContext);
@@ -217,7 +218,7 @@ describe("useSubscribeMessageRange", () => {
       const subscribe = () =>
         hook.result.current({
           topic: BasicBuilder.string(),
-          onNewRangeIterator: jest.fn(async () => {
+          onNewRangeIterator: vi.fn(async () => {
             await new Promise<void>(() => {});
           }),
         });
