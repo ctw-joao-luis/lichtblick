@@ -21,12 +21,6 @@ import setImmediate from "@lichtblick/suite-base/util/setImmediate";
 
 process.env.WASM_LZ4_ENVIRONMENT = "NODE";
 
-// While suite-base runs under both Jest and Vitest, shared test helpers use the Vitest `vi` API.
-// Under Jest, alias it to Jest's equivalent object.
-if (typeof jest !== "undefined" && typeof vi === "undefined") {
-  (globalThis as { vi?: unknown }).vi = jest;
-}
-
 // Values injected by webpack's DefinePlugin in the app, provided as real globals in tests so they
 // can be overridden or deleted per test.
 const definedGlobals = globalThis as Record<string, unknown>;

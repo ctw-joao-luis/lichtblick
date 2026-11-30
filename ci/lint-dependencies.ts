@@ -55,7 +55,6 @@ async function run(rootPath: string) {
       "~",
       "node",
       "@types/node",
-      "@types/jest",
       // Root-provided test runner; packages reference it via tsconfig `types` and vitest.config.ts.
       "vitest",
       "foxglove__web",

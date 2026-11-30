@@ -11,7 +11,7 @@ node_modules/
 storybook-screenshots/
 storybook-static/
 tmp/
-# for jest --coverage
+# for vitest --coverage
 coverage/
 .env
 

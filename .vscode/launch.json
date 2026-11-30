@@ -14,17 +14,13 @@
     },
     {
       "type": "node",
-      "name": "vscode-jest-tests",
+      "name": "Debug current Vitest file",
       "request": "launch",
-      "program": "${workspaceFolder}/node_modules/.bin/jest",
-      "args": ["--runInBand", "${relativeFileDirname}"],
+      "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
+      "args": ["run", "--no-file-parallelism", "${relativeFile}"],
       "cwd": "${workspaceFolder}",
-      "env": {
-        "NODE_OPTIONS": "--require ts-node/register"
-      },
       "console": "integratedTerminal",
-      "internalConsoleOptions": "neverOpen",
-      "disableOptimisticBPs": true
+      "internalConsoleOptions": "neverOpen"
     }
   ]
 }

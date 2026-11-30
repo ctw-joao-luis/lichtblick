@@ -33,12 +33,11 @@ updates:
           - "electron-*"
           - "app-builder-lib"
           - "builder-util"
-      jest:
+      vitest:
         patterns:
-          - "jest"
-          - "jest-*"
-          - "babel-jest"
-          - "@types/jest"
+          - "vitest"
+          - "@vitest/*"
+          - "vitest-canvas-mock"
       webpack:
         patterns:
           - "webpack"

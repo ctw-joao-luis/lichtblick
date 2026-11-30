@@ -29,8 +29,6 @@
   },
   "js/ts.tsdk.path": "node_modules/typescript/lib",
   "js/ts.preferences.importModuleSpecifier": "non-relative",
-  "jest.runMode": "on-save",
-  "jest.jestCommandLine": "yarn test",
   "eslint.lintTask.enable": true,
   "[javascript]": {
     "editor.defaultFormatter": "biomejs.biome"

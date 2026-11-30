@@ -52,7 +52,7 @@ reviews:
 
     - path: "**/*.test.ts"
       instructions: |
-        Jest unit tests. Ensure tests are meaningful, not just coverage padding.
+        Vitest unit tests. Ensure tests are meaningful, not just coverage padding.
         Avoid mocking internals — prefer testing behavior over implementation.
         Ensure tests follow the GWT pattern and use descriptive test names.
 
