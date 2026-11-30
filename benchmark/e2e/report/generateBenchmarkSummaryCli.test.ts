@@ -3,12 +3,13 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import type { MockInstance } from "vitest";
 
 import type { BenchmarkArtifact } from "../types";
 import { BenchmarkResultBuilder } from "./builders/BenchmarkResultBuilder";
 
 // Tests the `ci-helpers/generate-benchmark-summary.ts` CLI. Kept outside `ci-helpers/` because the
-// root tsconfig type-checks that folder without Jest types.
+// root tsconfig type-checks that folder without Vitest types.
 
 // Same directories as the CLI (`report/` and `ci-helpers/` are siblings).
 const ARTIFACTS_DIR = path.join(__dirname, "..", "..", ".artifacts");
@@ -18,28 +19,26 @@ const RESULT_FILE = "sinewave-electron-1.benchmark-result.v1.json";
 
 /**
  * Serves `files` as the only content of the artifacts directory (no Playwright reports) and returns
- * the `readFileSync` spy. Every other path goes to the real `fs`, which Jest itself keeps using.
+ * the `readFileSync` spy. Every other path goes to the real `fs`, which Vitest itself keeps using.
  */
-function fakeArtifactsDir(files: Record<string, string>): jest.SpyInstance {
+function fakeArtifactsDir(files: Record<string, string>): MockInstance {
   const realExistsSync = fs.existsSync;
   const realReaddirSync = fs.readdirSync;
   const realReadFileSync = fs.readFileSync;
-  jest.spyOn(fs, "existsSync").mockImplementation((target) => {
+  vi.spyOn(fs, "existsSync").mockImplementation((target) => {
     if (target === ARTIFACTS_DIR) {
       return true;
     }
     return target === REPORTS_DIR ? false : realExistsSync(target);
   });
-  jest
-    .spyOn(fs, "readdirSync")
-    .mockImplementation(((target: fs.PathLike, ...rest: unknown[]) =>
-      target === ARTIFACTS_DIR
-        ? Object.keys(files)
-        : (realReaddirSync as (...args: unknown[]) => unknown)(
-            target,
-            ...rest,
-          )) as unknown as typeof fs.readdirSync);
-  return jest.spyOn(fs, "readFileSync").mockImplementation(((
+  vi.spyOn(fs, "readdirSync").mockImplementation(((target: fs.PathLike, ...rest: unknown[]) =>
+    target === ARTIFACTS_DIR
+      ? Object.keys(files)
+      : (realReaddirSync as (...args: unknown[]) => unknown)(
+          target,
+          ...rest,
+        )) as unknown as typeof fs.readdirSync);
+  return vi.spyOn(fs, "readFileSync").mockImplementation(((
     target: fs.PathOrFileDescriptor,
     ...rest: unknown[]
   ) => {
@@ -57,13 +56,13 @@ function fakeArtifactsDir(files: Record<string, string>): jest.SpyInstance {
 /** Runs the CLI (its `main()` runs on import) and returns what it wrote to stdout. */
 async function runSummary(): Promise<string> {
   const chunks: string[] = [];
-  jest.spyOn(process.stdout, "write").mockImplementation((chunk: string | Uint8Array) => {
+  vi.spyOn(process.stdout, "write").mockImplementation((chunk: string | Uint8Array) => {
     chunks.push(String(chunk));
     return true;
   });
-  await jest.isolateModulesAsync(async () => {
-    await import("../ci-helpers/generate-benchmark-summary");
-  });
+  // Re-evaluate the CLI module on every call so its top-level code runs again.
+  vi.resetModules();
+  await import("../ci-helpers/generate-benchmark-summary");
   return chunks.join("");
 }
 

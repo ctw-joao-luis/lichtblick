@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
 
+import type { Mock } from "vitest";
+
 import { SelfCostMeter } from "./SelfCostMeter";
 import { UaSpecificMemoryCollector } from "./UaSpecificMemoryCollector";
 import {
@@ -11,16 +13,15 @@ import {
 import { UserAgentSpecificMemoryResult } from "./types";
 import { TELEMETRY_SELF_COST_METRICS } from "../constants";
 
-const mockLogDebug = jest.fn();
+const mockLogDebug = vi.fn();
 
-jest.mock("@lichtblick/log", () => ({
-  __esModule: true,
+vi.mock("@lichtblick/log", () => ({
   default: {
     getLogger: () => ({
       debug: (...args: unknown[]) => mockLogDebug(...args),
-      info: jest.fn(),
-      warn: jest.fn(),
-      error: jest.fn(),
+      info: vi.fn(),
+      warn: vi.fn(),
+      error: vi.fn(),
     }),
   },
 }));
@@ -49,14 +50,14 @@ async function flushPromises(): Promise<void> {
 
 function setup(options: { crossOriginIsolated?: boolean; withApi?: boolean } = {}): {
   telemetry: MockTelemetry;
-  measure: jest.Mock<Promise<UserAgentSpecificMemoryResult>, []>;
+  measure: Mock<(...args: []) => Promise<UserAgentSpecificMemoryResult>>;
   pending: Deferred[];
   clock: { now: number };
   collector: UaSpecificMemoryCollector;
 } {
   const telemetry = buildMockTelemetry();
   const pending: Deferred[] = [];
-  const measure = jest.fn(async () => {
+  const measure = vi.fn(async () => {
     const d = deferred();
     pending.push(d);
     return await d.promise;
@@ -277,7 +278,7 @@ describe("UaSpecificMemoryCollector", () => {
       const selfClock = { now: 0 };
       const pending: Deferred[] = [];
       // The synchronous part of each call takes 2 ms on the self-cost clock.
-      const measure = jest.fn(async () => {
+      const measure = vi.fn(async () => {
         selfClock.now += 2;
         const d = deferred();
         pending.push(d);

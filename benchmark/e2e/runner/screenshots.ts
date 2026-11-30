@@ -99,7 +99,7 @@ export function loadedEventName(
 }
 
 /**
- * Sleeps on the global `setTimeout` rather than `node:timers/promises`, which Jest's fake timers do
+ * Sleeps on the global `setTimeout` rather than `node:timers/promises`, which Vitest's fake timers do
  * not replace: the unit tests drive the wall-clock deadlines with a fake clock.
  */
 async function delay(ms: number): Promise<void> {

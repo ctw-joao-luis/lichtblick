@@ -179,11 +179,11 @@ describe("loadedEventName", () => {
 
 describe("waitUntil", () => {
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("resolves true once the predicate holds", async () => {
@@ -192,7 +192,7 @@ describe("waitUntil", () => {
 
     // When
     const pending = waitUntil(() => ++calls >= 3, Date.now() + 1_000, 1);
-    await jest.advanceTimersByTimeAsync(2);
+    await vi.advanceTimersByTimeAsync(2);
 
     // Then
     await expect(pending).resolves.toBe(true);
@@ -205,7 +205,7 @@ describe("waitUntil", () => {
 
     // When
     const pending = waitUntil(() => false, start + 20, 5);
-    await jest.advanceTimersByTimeAsync(20);
+    await vi.advanceTimersByTimeAsync(20);
 
     // Then
     await expect(pending).resolves.toBe(false);
@@ -218,8 +218,8 @@ describe("ScenarioScreenshotter", () => {
 
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "benchmark-screenshots-"));
-    jest.spyOn(console, "warn").mockImplementation(() => {});
-    jest.spyOn(console, "debug").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "debug").mockImplementation(() => {});
   });
 
   afterEach(() => {
@@ -308,17 +308,17 @@ describe("ScenarioScreenshotter", () => {
     // The window checkpoints race wall-clock deadlines: fake timers (and a no-I/O page, with the
     // dir creation stubbed) make every capture start at a deterministic time.
     beforeEach(() => {
-      jest.useFakeTimers();
-      jest.spyOn(fs.promises, "mkdir").mockResolvedValue(undefined);
+      vi.useFakeTimers();
+      vi.spyOn(fs.promises, "mkdir").mockResolvedValue(undefined);
     });
 
     afterEach(() => {
-      jest.useRealTimers();
+      vi.useRealTimers();
     });
 
     /** Runs every pending timer (including the ones scheduled meanwhile), then the background tasks. */
     async function runToCompletion(subject: ScenarioScreenshotter): Promise<void> {
-      await jest.runAllTimersAsync();
+      await vi.runAllTimersAsync();
       await subject.settle();
     }
 
@@ -401,7 +401,7 @@ describe("ScenarioScreenshotter", () => {
         subject.capture("mid"),
         subject.capture("end"),
       ]);
-      await jest.runAllTimersAsync();
+      await vi.runAllTimersAsync();
       await captures;
 
       // Then

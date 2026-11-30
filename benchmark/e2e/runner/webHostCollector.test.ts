@@ -15,13 +15,13 @@ import {
   toLegacyProcessMetric,
 } from "./webHostCollector";
 
-jest.mock("node:child_process", () => ({ execFile: jest.fn() }));
+vi.mock("node:child_process", () => ({ execFile: vi.fn() }));
 
 type ExecFileCallback = (error: Error | null, stdout: string) => void;
 
 /** Makes every `ps` call print `stdout`. */
 function mockPs(stdout: string): void {
-  jest.mocked(execFile).mockImplementation(((
+  vi.mocked(execFile).mockImplementation(((
     _file: string,
     _args: string[],
     _options: object,
@@ -33,8 +33,8 @@ function mockPs(stdout: string): void {
 
 /** A browser whose CDP session answers `SystemInfo.getProcessInfo` with `send`. */
 function fakeBrowser(send: (method: string) => Promise<unknown>): Browser {
-  const session = { send: jest.fn(send), detach: jest.fn(async () => undefined) };
-  return { newBrowserCDPSession: jest.fn(async () => session) } as unknown as Browser;
+  const session = { send: vi.fn(send), detach: vi.fn(async () => undefined) };
+  return { newBrowserCDPSession: vi.fn(async () => session) } as unknown as Browser;
 }
 
 describe("mapCdpProcessType", () => {
@@ -233,7 +233,7 @@ describe("WebHostCollector.collect", () => {
 
   it("falls back to the marked ps process tree without CDP, warning once", async () => {
     // Given
-    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     mockPs(
       [
         "20 1 1000 5.0 /chrome --bench",
@@ -261,7 +261,7 @@ describe("WebHostCollector.collect", () => {
 
   it("should omit the lifetime ps pcpu from the samples when falling back to ps", async () => {
     // Given
-    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     mockPs("20 1 1000 5.0 /chrome --bench\n21 20 500 2.5 /chrome --type=renderer");
     const browser = fakeBrowser(async () => {
       throw new Error("not supported");
@@ -296,7 +296,7 @@ describe("WebHostCollector.cpuSource", () => {
 
   it("should report ps after falling back to the ps process tree", async () => {
     // Given
-    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     mockPs("20 1 1000 5.0 /chrome --bench");
     const browser = fakeBrowser(async () => {
       throw new Error("not supported");
@@ -335,7 +335,7 @@ describe("WebHostCollector.readCumulativeCpu", () => {
 
   it("rejects without CDP instead of falling back to the decayed ps %cpu", async () => {
     // Given
-    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const browser = fakeBrowser(async () => {
       throw new Error("not supported");
     });

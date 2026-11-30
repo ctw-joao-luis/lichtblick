@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
 
+import type { Mock } from "vitest";
+
 import type { ITelemetry } from "@lichtblick/suite-base/util/telemetry";
 
 import {
@@ -12,13 +14,13 @@ import {
   UserAgentSpecificMemoryResult,
 } from "../types";
 
-/** `ITelemetry` whose methods are jest mocks. */
-export type MockTelemetry = { [K in keyof ITelemetry]: jest.Mock };
+/** `ITelemetry` whose methods are vitest mocks. */
+export type MockTelemetry = { [K in keyof ITelemetry]: Mock };
 
 /** Clock advancing by `stepMs` on every read (first read returns `startMs`). */
-export function buildSteppingClock(stepMs: number, startMs = 0): jest.Mock<number, []> {
+export function buildSteppingClock(stepMs: number, startMs = 0): Mock<(...args: []) => number> {
   let next = startMs;
-  return jest.fn(() => {
+  return vi.fn(() => {
     const value = next;
     next += stepMs;
     return value;
@@ -38,12 +40,12 @@ export function sumCounter(telemetry: MockTelemetry, metric: string): number {
 
 export function buildMockTelemetry(): MockTelemetry {
   return {
-    isEnabled: jest.fn(() => true),
-    gauge: jest.fn(),
-    counter: jest.fn(),
-    observe: jest.fn(),
-    event: jest.fn(),
-    ingest: jest.fn(),
+    isEnabled: vi.fn(() => true),
+    gauge: vi.fn(),
+    counter: vi.fn(),
+    observe: vi.fn(),
+    event: vi.fn(),
+    ingest: vi.fn(),
   };
 }
 
@@ -51,12 +53,12 @@ export function buildMockTelemetry(): MockTelemetry {
 export class FakeAnimationFrames {
   #nextHandle = 1;
   #pending: { handle: number; callback: (ts: number) => void } | undefined;
-  public readonly requestAnimationFrame = jest.fn((callback: (ts: number) => void): number => {
+  public readonly requestAnimationFrame = vi.fn((callback: (ts: number) => void): number => {
     const handle = this.#nextHandle++;
     this.#pending = { handle, callback };
     return handle;
   });
-  public readonly cancelAnimationFrame = jest.fn((handle: number): void => {
+  public readonly cancelAnimationFrame = vi.fn((handle: number): void => {
     if (this.#pending?.handle === handle) {
       this.#pending = undefined;
     }
@@ -78,19 +80,19 @@ export function buildFakeLongTaskObserver(supportedEntryTypes: readonly string[]
   Observer: LongTaskObserverConstructor;
   instances: Array<{
     callback: (list: LongTaskEntryList) => void;
-    observe: jest.Mock;
-    disconnect: jest.Mock;
+    observe: Mock;
+    disconnect: Mock;
   }>;
 } {
   const instances: Array<{
     callback: (list: LongTaskEntryList) => void;
-    observe: jest.Mock;
-    disconnect: jest.Mock;
+    observe: Mock;
+    disconnect: Mock;
   }> = [];
   class FakeObserver {
     public static readonly supportedEntryTypes = supportedEntryTypes;
-    public readonly observe = jest.fn();
-    public readonly disconnect = jest.fn();
+    public readonly observe = vi.fn();
+    public readonly disconnect = vi.fn();
     public constructor(callback: (list: LongTaskEntryList) => void) {
       instances.push({ callback, observe: this.observe, disconnect: this.disconnect });
     }
@@ -98,7 +100,7 @@ export function buildFakeLongTaskObserver(supportedEntryTypes: readonly string[]
   return { Observer: FakeObserver, instances };
 }
 
-/** Builder for a fully fake `RendererCollectorsEnv` (Jest fake timers drive the interval). */
+/** Builder for a fully fake `RendererCollectorsEnv` (Vitest fake timers drive the interval). */
 export class RendererCollectorsEnvBuilder {
   readonly #now = 0;
   #memory: ChromiumPerformanceMemory | undefined;

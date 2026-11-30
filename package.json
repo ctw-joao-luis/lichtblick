@@ -47,7 +47,7 @@
     "test": "vitest run && jest --passWithNoTests",
     "test:coverage": "jest --coverage && vitest run --coverage",
     "test:debug": "cross-env NODE_OPTIONS='--inspect-brk' jest",
-    "test:jest": "jest",
+    "test:jest": "jest --passWithNoTests",
     "test:vitest": "vitest run",
     "test:vitest:watch": "vitest",
     "test:watch": "jest --watch",

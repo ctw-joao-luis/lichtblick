@@ -11,6 +11,8 @@ export default defineConfig({
     // auto-cleanup (registered on import) would unmount before the setup files' console guards run.
     sequence: { hooks: "list" },
     projects: [
+      "benchmark",
+      "benchmark/e2e",
       "packages/den",
       "packages/eslint-plugin-suite",
       "packages/hooks",

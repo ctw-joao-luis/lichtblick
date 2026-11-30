@@ -12,16 +12,15 @@ import {
 import { LongTaskObserverConstructor } from "./types";
 import { TELEMETRY_SELF_COST_METRICS } from "../constants";
 
-const mockLogDebug = jest.fn();
+const mockLogDebug = vi.fn();
 
-jest.mock("@lichtblick/log", () => ({
-  __esModule: true,
+vi.mock("@lichtblick/log", () => ({
   default: {
     getLogger: () => ({
       debug: (...args: unknown[]) => mockLogDebug(...args),
-      info: jest.fn(),
-      warn: jest.fn(),
-      error: jest.fn(),
+      info: vi.fn(),
+      warn: vi.fn(),
+      error: vi.fn(),
     }),
   },
 }));

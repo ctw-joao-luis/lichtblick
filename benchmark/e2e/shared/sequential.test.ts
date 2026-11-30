@@ -28,7 +28,7 @@ describe("runSequentially", () => {
 
   it("does nothing for a zero count", async () => {
     // Given
-    const step = jest.fn(async () => {});
+    const step = vi.fn(async () => {});
 
     // When
     await runSequentially(0, step);
@@ -75,7 +75,7 @@ describe("repeatWhile", () => {
 
   it("never runs the body when the condition fails up front", async () => {
     // Given
-    const body = jest.fn(async () => {});
+    const body = vi.fn(async () => {});
 
     // When
     await repeatWhile(() => false, body);
@@ -86,7 +86,7 @@ describe("repeatWhile", () => {
 
   it("rejects with the body's failure and stops repeating", async () => {
     // Given
-    const body = jest.fn(async () => {
+    const body = vi.fn(async () => {
       throw new Error("body failed");
     });
 

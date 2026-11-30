@@ -92,7 +92,7 @@ describe("SelfCostMeter", () => {
     // Given: every clock read advances 2 ms
     const telemetry = buildMockTelemetry();
     const meter = new SelfCostMeter(buildSteppingClock(2));
-    const handler = jest.fn();
+    const handler = vi.fn();
     const throwing = meter.timed("sinkPublishMs", () => {
       throw new Error("boom");
     });

@@ -134,7 +134,7 @@ describe("buildHtmlReport", () => {
 
   it("calls the Chart.js loader exactly once and neutralizes '</script' in its source", () => {
     // Given
-    const loadChartJs = jest.fn(() => 'var s = "</script>";');
+    const loadChartJs = vi.fn(() => 'var s = "</script>";');
 
     // When
     const html = buildHtmlReport(input({ results: [sinewave, web, off] }), { loadChartJs });

@@ -1,12 +1,14 @@
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
 
+import type { Mock } from "vitest";
+
 import { FrameLoop } from "./FrameLoop";
 import { FakeAnimationFrames } from "../telemetry/collectors/builders/RendererCollectorsEnvBuilder";
 
-function setup(): { frames: FakeAnimationFrames; onFrame: jest.Mock; loop: FrameLoop } {
+function setup(): { frames: FakeAnimationFrames; onFrame: Mock; loop: FrameLoop } {
   const frames = new FakeAnimationFrames();
-  const onFrame = jest.fn();
+  const onFrame = vi.fn();
   const loop = new FrameLoop(
     {
       requestAnimationFrame: frames.requestAnimationFrame,
@@ -74,7 +76,7 @@ describe("FrameLoop", () => {
 
   it("should be a no-op without requestAnimationFrame", () => {
     // Given
-    const loop = new FrameLoop({}, jest.fn());
+    const loop = new FrameLoop({}, vi.fn());
 
     // When
     loop.start();

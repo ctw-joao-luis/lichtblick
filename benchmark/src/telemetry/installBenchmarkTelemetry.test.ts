@@ -64,12 +64,12 @@ function events(target: FakeTarget): TelemetryEvent[] {
 
 describe("installBenchmarkTelemetry", () => {
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
   });
 
   afterEach(() => {
     setTelemetrySink(undefined);
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   describe("when telemetry=off", () => {
@@ -99,7 +99,7 @@ describe("installBenchmarkTelemetry", () => {
         eventNs: 0,
       });
       expect(frames.requestAnimationFrame).not.toHaveBeenCalled();
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
       expect(target.listenerCount()).toBe(0);
     });
 
@@ -193,7 +193,7 @@ describe("installBenchmarkTelemetry", () => {
       // The sink publishes on its own 1 Hz timer, so collector samples from the tick at t=1s
       // become drainable with the following publish.
       clock.now = 2000;
-      jest.advanceTimersByTime(2000);
+      vi.advanceTimersByTime(2000);
 
       // Then
       const metrics = target
@@ -224,7 +224,7 @@ describe("installBenchmarkTelemetry", () => {
       frames.fireFrame(16);
       frames.fireFrame(32);
       clock.now = 2000;
-      jest.advanceTimersByTime(2000);
+      vi.advanceTimersByTime(2000);
 
       // Then
       const lateFrames = target
@@ -285,7 +285,7 @@ describe("installBenchmarkTelemetry", () => {
       // Then
       expect(target.lichtblickTelemetry?.isEnabled()).toBe(false);
       expect(getTelemetry().isEnabled()).toBe(false);
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
       expect(frames.hasPending()).toBe(false);
       expect(target.listenerCount()).toBe(0);
       expect(events(target).map((event) => event.name)).toEqual(["app.ready"]);
@@ -308,7 +308,7 @@ describe("installBenchmarkTelemetry", () => {
 
       // Then
       expect(getTelemetry().isEnabled()).toBe(false);
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
       expect(frames.hasPending()).toBe(false);
       expect(target.listenerCount()).toBe(0);
       expect(afterUnload.records.filter((record) => record.kind === "event")).toHaveLength(1);
@@ -323,7 +323,7 @@ describe("installBenchmarkTelemetry", () => {
       // Given
       const target = new FakeTarget();
       const { env } = new RendererCollectorsEnvBuilder().build();
-      const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
       const first = installBenchmarkTelemetry(URL_ON, { target, collectorsEnv: env });
       const api = target.lichtblickTelemetry;
 
@@ -342,7 +342,7 @@ describe("installBenchmarkTelemetry", () => {
     it("should never measure and report off with ?telemetry.uaMemory=off", async () => {
       // Given
       const target = new FakeTarget();
-      const measure = jest.fn(async () => ({ bytes: 1 }));
+      const measure = vi.fn(async () => ({ bytes: 1 }));
       const { env, clock } = new RendererCollectorsEnvBuilder().withUaMemory(measure).build();
       const url = new URL("http://localhost/?scenario=sinewave&telemetry.uaMemory=off");
 
@@ -350,7 +350,7 @@ describe("installBenchmarkTelemetry", () => {
       const handle = installBenchmarkTelemetry(url, { target, collectorsEnv: env });
       getTelemetry().event("datasource.open", "end", "pipeline", { sourceId: "s" });
       clock.now = 30_000;
-      jest.advanceTimersByTime(30_000);
+      vi.advanceTimersByTime(30_000);
       await Promise.resolve();
 
       // Then
@@ -411,9 +411,9 @@ describe("installBenchmarkTelemetry", () => {
 
       // When: sink publish at 1 s (timed), collector tick publishes self cost, sink publishes it
       // at 2 s; the drain in between is timed and published the same way by 4 s
-      jest.advanceTimersByTime(2000);
+      vi.advanceTimersByTime(2000);
       const first = api.drain().records;
-      jest.advanceTimersByTime(2000);
+      vi.advanceTimersByTime(2000);
       const second = api.drain().records;
 
       // Then
@@ -477,7 +477,7 @@ describe("installBenchmarkTelemetry", () => {
       // Then
       expect(result).toEqual({ active: false, atMs: expect.any(Number), uaCalls: 0 });
       expect(getTelemetry().isEnabled()).toBe(false);
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
     });
 
     it("should swap the realm sink to the no-op and pause every collector when switched off", () => {
@@ -499,7 +499,7 @@ describe("installBenchmarkTelemetry", () => {
       cached.event("datasource.open", "start", "pipeline");
       frames.fireFrame(16);
       frames.fireFrame(32);
-      jest.advanceTimersByTime(5000);
+      vi.advanceTimersByTime(5000);
 
       // Then
       expect(result.active).toBe(false);
@@ -507,7 +507,7 @@ describe("installBenchmarkTelemetry", () => {
       expect(getTelemetry().isEnabled()).toBe(false);
       expect(cached.isEnabled()).toBe(false);
       expect(target.lichtblickTelemetry!.isEnabled()).toBe(false);
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
       expect(frames.hasPending()).toBe(true);
       expect(instances[0]?.disconnect).toHaveBeenCalledTimes(1);
       const records = target.lichtblickTelemetry!.drain().records;
@@ -542,13 +542,13 @@ describe("installBenchmarkTelemetry", () => {
       const result = api.setTelemetryActive({ active: true });
       frames.fireFrame(16);
       clock.now = 2000;
-      jest.advanceTimersByTime(2000);
+      vi.advanceTimersByTime(2000);
 
       // Then
       expect(result.active).toBe(true);
       expect(getTelemetry()).toBe(sink);
       expect(getTelemetry().isEnabled()).toBe(true);
-      expect(jest.getTimerCount()).toBe(2);
+      expect(vi.getTimerCount()).toBe(2);
       expect(frames.hasPending()).toBe(true);
       expect(instances).toHaveLength(2);
       expect(instances[1]?.observe).toHaveBeenCalledWith({ type: "longtask", buffered: false });
@@ -556,7 +556,7 @@ describe("installBenchmarkTelemetry", () => {
         expect.arrayContaining(["renderer.fps", "renderer.frames"]),
       );
       handle.dispose();
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
     });
 
     it("should be idempotent for repeated calls with the same state", () => {
@@ -568,14 +568,14 @@ describe("installBenchmarkTelemetry", () => {
 
       // When
       api.setTelemetryActive({ active: true });
-      const timersWhileOn = jest.getTimerCount();
+      const timersWhileOn = vi.getTimerCount();
       api.setTelemetryActive({ active: false });
       api.drain();
       api.setTelemetryActive({ active: false });
 
       // Then
       expect(timersWhileOn).toBe(2);
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
       expect(api.drain().records).toEqual([]);
       handle.dispose();
     });
@@ -583,7 +583,7 @@ describe("installBenchmarkTelemetry", () => {
     it("should keep the UA-memory spacing across toggles and only call it while on", async () => {
       // Given: a call at start (t = 0); UA_MEMORY_MIN_INTERVAL_MS = 10 s
       const target = new FakeTarget();
-      const measure = jest.fn(async () => ({ bytes: 1 }));
+      const measure = vi.fn(async () => ({ bytes: 1 }));
       const { env, clock } = new RendererCollectorsEnvBuilder()
         .withFrames(undefined)
         .withUaMemory(measure)
@@ -595,15 +595,15 @@ describe("installBenchmarkTelemetry", () => {
       // When: off for 20 s, then on (no immediate call), then one tick
       api.setTelemetryActive({ active: false });
       clock.now = 20_000;
-      jest.advanceTimersByTime(20_000);
+      vi.advanceTimersByTime(20_000);
       const callsWhileOff = measure.mock.calls.length;
       const onResult = api.setTelemetryActive({ active: true });
       const callsAtResume = measure.mock.calls.length;
       clock.now = 21_000;
-      jest.advanceTimersByTime(1000);
+      vi.advanceTimersByTime(1000);
       await Promise.resolve();
       clock.now = 25_000;
-      jest.advanceTimersByTime(4000);
+      vi.advanceTimersByTime(4000);
       const offResult = api.setTelemetryActive({ active: false });
 
       // Then

@@ -38,7 +38,7 @@ describe("syncPageClock", () => {
     let now = 0;
     const delays = [300, 10, 80];
     let round = 0;
-    const readPageNow = jest.fn(async () => {
+    const readPageNow = vi.fn(async () => {
       const delayMs = delays[round++]!;
       now += delayMs / 2;
       const pageMs = now + 1000;

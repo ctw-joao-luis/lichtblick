@@ -21,7 +21,7 @@ function record(sequence: number): TelemetryRecord {
 
 /** A page whose `lichtblickTelemetry.drain()` returns `batches` in order, then empty batches. */
 function fakePage(batches: TelemetryBatch[]): Page {
-  const evaluate = jest.fn(async () => batches.shift() ?? batchOf(0));
+  const evaluate = vi.fn(async () => batches.shift() ?? batchOf(0));
   return { evaluate } as unknown as Page;
 }
 
@@ -35,7 +35,7 @@ function batchOf(count: number, dropped = 0): TelemetryBatch {
 
 describe("TelemetryDrainer.drain", () => {
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it("should keep draining full batches and stop at the first partial batch", async () => {
@@ -56,12 +56,12 @@ describe("TelemetryDrainer.drain", () => {
 
 describe("drainUntilEmpty", () => {
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it("should stop without a warning when a drain returns no record", async () => {
     // Given
-    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const drainer = new TelemetryDrainer(fakePage([batchOf(3), batchOf(0)]));
 
     // When
@@ -73,7 +73,7 @@ describe("drainUntilEmpty", () => {
 
   it("should collect every record drained before the empty drain", async () => {
     // Given
-    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const drainer = new TelemetryDrainer(fakePage([batchOf(3), batchOf(2)]));
 
     // When
@@ -85,9 +85,9 @@ describe("drainUntilEmpty", () => {
 
   it("should stop at the iteration bound when the page never drains empty", async () => {
     // Given
-    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const drainer = new TelemetryDrainer(fakePage([]));
-    const drain = jest.spyOn(drainer, "drain").mockResolvedValue(1);
+    const drain = vi.spyOn(drainer, "drain").mockResolvedValue(1);
 
     // When
     await drainUntilEmpty(drainer);
@@ -98,9 +98,9 @@ describe("drainUntilEmpty", () => {
 
   it("should warn once with the bound when it stops with records still pending", async () => {
     // Given
-    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const drainer = new TelemetryDrainer(fakePage([]));
-    jest.spyOn(drainer, "drain").mockResolvedValue(1);
+    vi.spyOn(drainer, "drain").mockResolvedValue(1);
 
     // When
     await drainUntilEmpty(drainer);

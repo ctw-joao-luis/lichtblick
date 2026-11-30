@@ -21,7 +21,7 @@ export default defineConfig<object, Pick<BenchmarkWorkerFixtures, "platform">>({
         ["list"],
       ],
   testDir: "./",
-  // Only the Playwright benchmark specs: `*.test.ts` files here are Jest unit tests.
+  // Only the Playwright benchmark specs: `*.test.ts` files here are Vitest unit tests.
   testMatch: "**/*.benchmark.spec.ts",
   name: "benchmark",
   // Generous timeout: launching the app, generating/serving the MCAP fixtures, playing the

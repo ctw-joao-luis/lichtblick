@@ -61,7 +61,7 @@ describe("measureAnimationFrames", () => {
   let callbacks: Array<(timestamp: number) => void>;
 
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     callbacks = [];
     globalThis.requestAnimationFrame = (callback: (timestamp: number) => void) => {
       callbacks.push(callback);
@@ -70,7 +70,7 @@ describe("measureAnimationFrames", () => {
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
     Reflect.deleteProperty(globalThis, "requestAnimationFrame");
   });
 
@@ -99,7 +99,7 @@ describe("measureAnimationFrames", () => {
     fireFrame(16);
 
     // When
-    jest.advanceTimersByTime(500);
+    vi.advanceTimersByTime(500);
 
     // Then
     await expect(measurement).resolves.toEqual({ frames: 1, elapsedMs: 16 });
@@ -110,7 +110,7 @@ describe("measureAnimationFrames", () => {
     const measurement = measureAnimationFrames({ durationMs: 2000, timeoutMs: 500 });
 
     // When
-    jest.advanceTimersByTime(500);
+    vi.advanceTimersByTime(500);
 
     // Then
     await expect(measurement).resolves.toEqual({ frames: 0, elapsedMs: 0 });
@@ -141,7 +141,7 @@ describe("readWebGlRenderer", () => {
 
   it("should read the unmasked renderer of a WebGL2 context and release the context", () => {
     // Given
-    const loseContext = jest.fn();
+    const loseContext = vi.fn();
     stubDocument({
       webgl2: fakeGl(
         {
