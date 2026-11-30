@@ -1,4 +1,4 @@
-/** @jest-environment jsdom */
+/** @vitest-environment jsdom */
 
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
@@ -13,7 +13,7 @@ import useChartScalesAndBounds from "./useChartScalesAndBounds";
 const mockScrollContainer = document.createElement("div");
 const mockWrapper = document.createElement("div");
 mockScrollContainer.appendChild(mockWrapper);
-jest.mock("react-resize-detector", () => ({
+vi.mock("react-resize-detector", () => ({
   useResizeDetector: () => ({
     width: undefined,
     ref: Object.assign(() => {}, { current: mockWrapper }),
@@ -179,7 +179,7 @@ describe("useChartScalesAndBounds", () => {
     ])("should only stop propagation for Shift+wheel ($name)", ({ shiftKey, reachesAncestors }) => {
       // Given the hook is mounted and an ancestor (where React listens) observes wheel events
       renderHook(() => useChartScalesAndBounds(undefined, undefined, undefined, config));
-      const ancestorListener = jest.fn();
+      const ancestorListener = vi.fn();
       mockScrollContainer.addEventListener("wheel", ancestorListener);
 
       // When a bubbling wheel event is dispatched on the wrapper
