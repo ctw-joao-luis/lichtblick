@@ -1,9 +1,10 @@
-/** @jest-environment jsdom */
+/** @vitest-environment jsdom */
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
 
-import "@testing-library/jest-dom";
+import "@testing-library/jest-dom/vitest";
 import { render } from "@testing-library/react";
+import type { MockedFunction } from "vitest";
 
 import { useCrash } from "@lichtblick/hooks";
 import { TeleopPanelAdapterProps } from "@lichtblick/suite-base/panels/Teleop/types";
@@ -11,16 +12,15 @@ import { TeleopPanelAdapterProps } from "@lichtblick/suite-base/panels/Teleop/ty
 import TeleopPanelAdapter from "./index";
 
 // Mock dependencies
-jest.mock("@lichtblick/hooks", () => ({
-  useCrash: jest.fn(),
+vi.mock("@lichtblick/hooks", () => ({
+  useCrash: vi.fn(),
 }));
 
-jest.mock("@lichtblick/suite-base/components/Panel", () => ({
-  __esModule: true,
+vi.mock("@lichtblick/suite-base/components/Panel", () => ({
   default: (Component: any) => Component,
 }));
 
-jest.mock("@lichtblick/suite-base/components/PanelExtensionAdapter", () => ({
+vi.mock("@lichtblick/suite-base/components/PanelExtensionAdapter", () => ({
   PanelExtensionAdapter: ({
     config,
     highestSupportedConfigVersion,
@@ -36,23 +36,22 @@ jest.mock("@lichtblick/suite-base/components/PanelExtensionAdapter", () => ({
   ),
 }));
 
-jest.mock("@lichtblick/suite-base/components/CaptureErrorBoundary", () => ({
+vi.mock("@lichtblick/suite-base/components/CaptureErrorBoundary", () => ({
   CaptureErrorBoundary: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="capture-error-boundary">{children}</div>
   ),
 }));
 
-jest.mock("@lichtblick/suite-base/panels/createSyncRoot", () => ({
+vi.mock("@lichtblick/suite-base/panels/createSyncRoot", () => ({
   createSyncRoot: (element: React.ReactNode) => <div data-testid="sync-root">{element}</div>,
 }));
 
-jest.mock("./TeleopPanel", () => ({
-  __esModule: true,
+vi.mock("./TeleopPanel", () => ({
   default: () => <div data-testid="teleop-panel" />,
 }));
 
 // Type the mocked hook
-const mockUseCrash = useCrash as jest.MockedFunction<typeof useCrash>;
+const mockUseCrash = useCrash as MockedFunction<typeof useCrash>;
 
 describe("TeleopPanelAdapter", () => {
   // Test data builders
@@ -60,16 +59,16 @@ describe("TeleopPanelAdapter", () => {
     overrides: Partial<TeleopPanelAdapterProps> = {},
   ): TeleopPanelAdapterProps => ({
     config: {},
-    saveConfig: jest.fn(),
+    saveConfig: vi.fn(),
     ...overrides,
   });
 
   // Setup mocks before each test
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
 
     // Mock useCrash hook
-    const mockCrashFunction = jest.fn();
+    const mockCrashFunction = vi.fn();
     mockUseCrash.mockReturnValue(mockCrashFunction);
   });
 
@@ -96,7 +95,7 @@ describe("TeleopPanelAdapter", () => {
   it("should maintain stable references", () => {
     // Given
     const props = createMockProps();
-    const mockCrashFunction = jest.fn();
+    const mockCrashFunction = vi.fn();
     mockUseCrash.mockReturnValue(mockCrashFunction);
 
     // When
@@ -111,8 +110,8 @@ describe("TeleopPanelAdapter", () => {
   it("should update with new crash function", () => {
     // Given
     const props = createMockProps();
-    const firstCrashFunction = jest.fn();
-    const secondCrashFunction = jest.fn();
+    const firstCrashFunction = vi.fn();
+    const secondCrashFunction = vi.fn();
 
     // When
     mockUseCrash.mockReturnValueOnce(firstCrashFunction);
