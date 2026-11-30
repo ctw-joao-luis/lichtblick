@@ -14,7 +14,7 @@
 //   found at http://www.apache.org/licenses/LICENSE-2.0
 //   You may not use this file except in compliance with the License.
 
-// extra boundary added for jest testing, since jsdom's Blob doesn't support .text()
+// extra boundary added for unit tests, since jsdom's Blob doesn't support .text()
 export function downloadTextFile(text: string, fileName: string): void {
   downloadFiles([{ blob: new Blob([text]), fileName }]);
 }

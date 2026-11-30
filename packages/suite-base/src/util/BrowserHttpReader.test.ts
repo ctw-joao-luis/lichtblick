@@ -5,20 +5,21 @@
 // License, v2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/
 
+import type { Mock, MockInstance, MockedFunction } from "vitest";
+
 import isDesktopApp from "@lichtblick/suite-base/util/isDesktopApp";
 
 import BrowserHttpReader from "./BrowserHttpReader";
 
-jest.mock("@lichtblick/suite-base/util/isDesktopApp", () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock("@lichtblick/suite-base/util/isDesktopApp", () => ({
+  default: vi.fn(),
 }));
 
-const mockIsDesktop = isDesktopApp as jest.MockedFunction<typeof isDesktopApp>;
+const mockIsDesktop = isDesktopApp as MockedFunction<typeof isDesktopApp>;
 const url = "https://example.com/data.mcap";
 
 function rangedResponse(
-  init: { status?: number; headers?: Record<string, string>; cancelSpy?: jest.Mock } = {},
+  init: { status?: number; headers?: Record<string, string>; cancelSpy?: Mock } = {},
 ): Response {
   const response = new Response(new Uint8Array([0]), {
     status: init.status ?? 206,
@@ -33,11 +34,11 @@ function rangedResponse(
 }
 
 describe("BrowserHttpReader", () => {
-  let mockFetch: jest.SpyInstance;
+  let mockFetch: MockInstance;
 
   beforeEach(() => {
-    jest.clearAllMocks();
-    mockFetch = jest.spyOn(global, "fetch");
+    vi.clearAllMocks();
+    mockFetch = vi.spyOn(global, "fetch");
     mockIsDesktop.mockReturnValue(false);
   });
 
@@ -214,7 +215,7 @@ describe("BrowserHttpReader", () => {
 
   describe("open() fallback to full-GET-then-abort probe", () => {
     it("still falls back when cancelling an unusable probe body fails", async () => {
-      const cancelSpy = jest.fn().mockRejectedValue(new Error("stream errored"));
+      const cancelSpy = vi.fn().mockRejectedValue(new Error("stream errored"));
       mockFetch
         .mockResolvedValueOnce(rangedResponse({ status: 200, cancelSpy }))
         .mockResolvedValueOnce(
@@ -231,7 +232,7 @@ describe("BrowserHttpReader", () => {
     });
 
     it("falls back when the server ignores the Range header (status 200)", async () => {
-      const cancelSpy = jest.fn().mockResolvedValue(undefined);
+      const cancelSpy = vi.fn().mockResolvedValue(undefined);
       mockFetch
         .mockResolvedValueOnce(rangedResponse({ status: 200, cancelSpy }))
         .mockResolvedValueOnce(

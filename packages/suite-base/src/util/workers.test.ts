@@ -18,7 +18,7 @@ import { inWebWorker } from "./workers";
 
 describe("inWebWorker", () => {
   it("returns false in unit tests", () => {
-    // Difficult to get positive cases in Jest, but covered by integration tests.
+    // Difficult to get positive cases in unit tests, but covered by integration tests.
     expect(inWebWorker()).toBe(false);
   });
 });
