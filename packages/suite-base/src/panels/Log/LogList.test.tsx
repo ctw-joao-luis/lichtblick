@@ -1,10 +1,11 @@
-/** @jest-environment jsdom */
+/** @vitest-environment jsdom */
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
 
 import { userEvent } from "@storybook/testing-library";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
-import "@testing-library/jest-dom";
+import type { Mock } from "vitest";
+import "@testing-library/jest-dom/vitest";
 
 import MockPanelContextProvider from "@lichtblick/suite-base/components/MockPanelContextProvider";
 import { useAppTimeFormat } from "@lichtblick/suite-base/hooks";
@@ -26,25 +27,27 @@ function createMockLogMessage(
 }
 
 // Mock the hooks
-jest.mock("@lichtblick/suite-base/hooks", () => ({
-  useAppTimeFormat: jest.fn(),
+vi.mock("@lichtblick/suite-base/hooks", () => ({
+  useAppTimeFormat: vi.fn(),
 }));
 
 // Mock AutoSizer to avoid layout issues in tests
-jest.mock("react-virtualized-auto-sizer", () => {
-  return ({
-    children,
-  }: {
-    children: (props: { width: number; height: number }) => React.ReactNode;
-  }) => children({ width: 800, height: 600 });
+vi.mock("react-virtualized-auto-sizer", () => {
+  return {
+    default: ({
+      children,
+    }: {
+      children: (props: { width: number; height: number }) => React.ReactNode;
+    }) => children({ width: 800, height: 600 }),
+  };
 });
 
 // Mock react-resize-detector
-jest.mock("react-resize-detector", () => ({
+vi.mock("react-resize-detector", () => ({
   useResizeDetector: () => ({
     width: 800,
     height: 600,
-    ref: jest.fn(),
+    ref: vi.fn(),
   }),
 }));
 
@@ -52,8 +55,8 @@ describe("LogList Component", () => {
   let originalClientHeight: PropertyDescriptor | undefined;
 
   beforeEach(() => {
-    jest.spyOn(console, "error").mockImplementation(() => {});
-    (useAppTimeFormat as jest.Mock).mockReturnValue({
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    (useAppTimeFormat as Mock).mockReturnValue({
       timeFormat: "SEC",
       timeZone: "UTC",
     });
@@ -71,7 +74,7 @@ describe("LogList Component", () => {
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     cleanup();
     if (originalClientHeight) {
       Object.defineProperty(HTMLElement.prototype, "clientHeight", originalClientHeight);

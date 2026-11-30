@@ -43,6 +43,7 @@
   "src/dataSources",
   "src/hooks",
   "src/i18n",
+  "src/panels",
   "src/panels/Plot",
   "src/panels/RawMessages",
   "src/panels/RawMessagesCommon",
